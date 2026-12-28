@@ -17,13 +17,13 @@ export default function ContactPage() {
       <header className={`wrap ${s.opening}`}>
         <h1>
           <span>Votre date <span className={s.nowrap}>est-elle</span> </span>
-          <span><em>encore libre&nbsp;?</em></span>
+          <span><em className="souligne">encore libre&nbsp;?</em></span>
         </h1>
-        <p>Dites-nous la date et la ville. Nous vous répondons avec un devis.</p>
+        <p className="entre">Dites-nous la date et la ville. Nous vous répondons avec un devis.</p>
       </header>
 
       <div className={`wrap ${s.layout}`}>
-        <div className={s.wa}>
+        <div className={`entre ${s.wa}`}>
           <a className="btn line" href={SITE.social.whatsapp} target="_blank" rel="noopener noreferrer">Écrire sur WhatsApp</a>
         </div>
 
@@ -31,7 +31,7 @@ export default function ContactPage() {
           <ContactForm />
         </div>
 
-        <aside className={s.aside} aria-label="Coordonnées">
+        <aside className={`entre ${s.aside}`} aria-label="Coordonnées">
           <ul>
             <li><Phone className="icon" aria-hidden="true" /><a className="lien" href={`tel:${SITE.phone.replace(/\s/g, "")}`}>{SITE.phone}</a></li>
             <li><Mail className="icon" aria-hidden="true" /><a className="lien" href={`mailto:${SITE.email}`}>{SITE.email}</a></li>

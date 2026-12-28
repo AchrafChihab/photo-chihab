@@ -17,7 +17,7 @@ const [mariage, portrait, commercial, evenements] = SERVICES;
 
 function Features({ items, two }: { items: readonly string[]; two?: boolean }) {
   return (
-    <ul className={two ? `${o.lines} ${o.two}` : o.lines}>
+    <ul className={two ? `${o.lines} ${o.two}` : o.lines} data-r="">
       {items.map((f) => (
         <li key={f}>{f}</li>
       ))}
@@ -37,8 +37,8 @@ export default function ServicesPage() {
           <span>Quatre métiers, </span>
           <span><em>un même regard</em></span>
         </h1>
-        <p>Mariage, portrait, commercial, événements&nbsp;: plus de trente ans d’expérience dans chaque image.</p>
-        <nav aria-label="Les quatre services">
+        <p className="entre">Mariage, portrait, commercial, événements&nbsp;: plus de trente ans d’expérience dans chaque image.</p>
+        <nav className="entre" aria-label="Les quatre services">
           <ul className={s.jump}>
             {SERVICES.map((x) => (
               <li key={x.slug}>
@@ -67,12 +67,12 @@ export default function ServicesPage() {
 
       <section id={portrait.slug} className={`wrap ${o.grid} ${s.block}`} aria-labelledby="h-portrait">
         <div className={s.portraitPhoto}>
-          <div className="ph gauche" data-r="">
+          <div className="ph gauche derive" data-r="">
             <Image src="/images/services/service-portrait.jpg" width={800} height={1000} sizes="(max-width: 767px) 100vw, 40vw" alt="Portrait en studio d’une jeune femme aux cheveux relevés, sur fond rose" />
           </div>
         </div>
         <div className={s.portraitText}>
-          <h2 id="h-portrait">{portrait.title}</h2>
+          <h2 id="h-portrait" className="net" data-r="">{portrait.title}</h2>
           <p>{portrait.description}</p>
           <Features items={portrait.features} />
           <Book />
@@ -81,18 +81,18 @@ export default function ServicesPage() {
 
       <section id={commercial.slug} className={`wrap ${o.grid} ${s.block}`} aria-labelledby="h-commercial">
         <div className={s.commercialText}>
-          <h2 id="h-commercial">{commercial.title}</h2>
+          <h2 id="h-commercial" className="net" data-r="">{commercial.title}</h2>
           <p>{commercial.description}</p>
           <Features items={commercial.features} />
           <Book />
         </div>
         <div className={s.commercialPhoto}>
-          <div className="ph droite" data-r="">
+          <div className="ph droite derive" data-r="">
             <Image src="/images/portfolio/gallery-05.jpg" width={800} height={1198} sizes="(max-width: 767px) 100vw, 33vw" alt="Pinceaux, poudres, rouges à lèvres et bagues disposés sur un fond noir" />
           </div>
         </div>
         <div className={s.small}>
-          <div className="ph droite" data-r="">
+          <div className="ph droite derive" data-r="">
             <Image src="/images/services/service-commercial.jpg" width={800} height={600} sizes="(max-width: 767px) 80vw, 25vw" alt="Bureaux ouverts sous un plafond en bois, avec des personnes à leurs postes et un canapé en cuir" />
           </div>
         </div>
@@ -100,13 +100,13 @@ export default function ServicesPage() {
 
       <section id={evenements.slug} className={`wrap ${s.block}`} aria-labelledby="h-evenements">
         <div>
-          <div className="ph" data-r="">
+          <div className={s.grow}>
             <Image className={s.wide} src="/images/hero/hero-event.jpg" width={1920} height={1280} sizes="100vw" alt="Le public d’une conférence, assis dans une salle sombre sous un plafond de points lumineux" />
           </div>
         </div>
         <div className={`${o.grid} ${s.under}`}>
           <div className={s.eventText}>
-            <h2 id="h-evenements">{evenements.title}</h2>
+            <h2 id="h-evenements" className="net" data-r="">{evenements.title}</h2>
             <p>{evenements.description}</p>
           </div>
           <div className={s.eventList}>

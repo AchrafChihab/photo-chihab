@@ -39,6 +39,8 @@ for (const path of PAGES) {
       );
     await expect.poll(broken).toEqual([]);
 
+    // Whatever the scroll animations hid has come back.
+    await expect(page.locator(".attend")).toHaveCount(0);
     const fonts = await page.evaluate(async () => {
       await document.fonts.ready;
       return [...document.fonts].filter((f) => f.status === "loaded").length;
@@ -79,6 +81,22 @@ test("intro opens, then the lens carries the visitor to the next page", async ({
   await expect(page.locator("h1")).toBeInViewport();
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
+});
+
+for (const path of PAGES.slice(1)) {
+  test(`${path} still moves once the lens has opened`, async ({ page }) => {
+    await page.goto(path);
+    await lensGone(page);
+    expect(await page.locator("main").evaluate((m) => m.getAnimations({ subtree: true }).filter((a) => a.playState === "running" && a.timeline === document.timeline).length)).toBeGreaterThan(0);
+  });
+}
+
+test("credit links to the author's site", async ({ page }) => {
+  await page.goto("/blog");
+  const credit = page.getByRole("link", { name: "Site créé par Ashraf Chihab" });
+  await expect(credit).toHaveAttribute("href", "https://ashrafchihab.com");
+  await credit.scrollIntoViewIfNeeded();
+  await expect(credit.locator("svg")).toBeVisible();
 });
 
 test("hero photos change by themselves", async ({ page }) => {

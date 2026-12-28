@@ -47,20 +47,20 @@ export default function BlogPage() {
         <header className={`wrap ${s.opening}`}>
           <h1>
             <span>Conseils de </span>
-            <span><em>photographes</em></span>
+            <span><em className="souligne">photographes</em></span>
           </h1>
-          <p>Mariage, famille, entreprise : ce qu’il est utile de savoir avant une séance.</p>
+          <p className="entre">Mariage, famille, entreprise : ce qu’il est utile de savoir avant une séance.</p>
         </header>
 
         <div className="wrap">
           <article className={s.first}>
             <div>
-              <div className="ph gauche" data-r="">
+              <div className="ph deroule derive">
                 <Image src={first.src} width={first.w} height={first.h} alt={first.alt} sizes="(max-width: 767px) 100vw, 58vw" fetchPriority="high" loading="eager" />
               </div>
             </div>
             <div>
-              <h2>{first.title}</h2>
+              <h2 className="entre">{first.title}</h2>
               <p>{first.excerpt}</p>
               <p className={s.soon}>Bientôt en ligne</p>
             </div>
@@ -74,7 +74,7 @@ export default function BlogPage() {
                   <p>{p.excerpt}</p>
                   <p className={s.soon}>Bientôt en ligne</p>
                 </div>
-                <Image src={p.src} width={p.w} height={p.h} alt={p.alt} sizes="(max-width: 767px) 40vw, 17vw" />
+                <Image className={s.thumb} src={p.src} width={p.w} height={p.h} alt={p.alt} sizes="(max-width: 767px) 40vw, 17vw" />
               </li>
             ))}
           </ul>

@@ -94,7 +94,7 @@ export default function Gallery() {
 
   return (
     <section className="wrap" aria-label="Galerie">
-      <div className={s.filters} role="group" aria-label="Filtrer les photos">
+      <div className={`entre ${s.filters}`} role="group" aria-label="Filtrer les photos">
         {FILTERS.map((f) => (
           <button key={f} type="button" aria-pressed={pressed === f} onClick={() => choose(f)}>{f}</button>
         ))}

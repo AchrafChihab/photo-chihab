@@ -4,6 +4,10 @@
 .head p{margin:20px auto 0;color:var(--doux);max-width:52ch;font-size:clamp(18px,1.4vw,22px);line-height:1.45}
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px}
 .lines{margin-block:28px 32px;border-top:1px solid var(--trait)}
+/* Les lignes s’écrivent l’une après l’autre. */
+.lines li{transition:opacity .6s ease var(--l,0s),transform .8s var(--out) var(--l,0s)}
+.lines:global(.attend) li{opacity:0;transform:translateY(18px)}
+.lines li:nth-child(2){--l:.08s}.lines li:nth-child(3){--l:.16s}.lines li:nth-child(4){--l:.24s}.lines li:nth-child(5){--l:.32s}.lines li:nth-child(6){--l:.4s}.lines li:nth-child(7){--l:.48s}
 .lines li{padding-block:10px;border-bottom:1px solid var(--trait)}
 @media(min-width:768px){.two{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}}
 @media(max-width:767px){.grid{display:block}}

@@ -37,6 +37,8 @@ export default function ContactForm() {
   const form = useRef<HTMLFormElement>(null);
   const done = useRef<HTMLDivElement>(null);
   const returning = useRef(false);
+  // The fields come in one by one on arrival only, not when coming back to correct the message.
+  const [arriving, setArriving] = useState(true);
 
   useEffect(() => {
     if (url) done.current?.focus();
@@ -91,12 +93,12 @@ export default function ContactForm() {
         <p>
           <a className="lien" href={url} target="_blank" rel="noopener noreferrer">Rien ne s’est ouvert&nbsp;? Ouvrir WhatsApp</a>
         </p>
-        <button type="button" className="btn line" onClick={() => { returning.current = true; setUrl(""); }}>Revenir au formulaire</button>
+        <button type="button" className="btn line" onClick={() => { returning.current = true; setArriving(false); setUrl(""); }}>Revenir au formulaire</button>
       </div>
     );
 
   return (
-    <form ref={form} className={s.form} onSubmit={submit} noValidate>
+    <form ref={form} className={arriving ? `${s.form} ${s.cascade}` : s.form} onSubmit={submit} noValidate>
       <div>
         <label htmlFor="name">Nom complet</label>
         <input {...props("name")} type="text" autoComplete="name" required />

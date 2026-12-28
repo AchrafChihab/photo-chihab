@@ -2,10 +2,16 @@
 .statement{grid-column:1/7}
 .statement p{font-size:clamp(27px,2.9vw,46px);font-weight:300;line-height:1.22;letter-spacing:-.015em}
 .gear{grid-column:8/13;overflow:hidden}
-.gear img{width:100%;height:auto;animation:settle 1.5s var(--out) backwards}
-@keyframes settle{from{scale:1.06}}
+.gear img{width:100%;height:auto;animation:settle 2.4s var(--out) var(--arrivee) backwards}
+@keyframes settle{from{scale:1.18}}
 .band{text-align:center;margin-top:var(--sec);background:var(--blush);padding-block:var(--sec)}
 .band h2{max-width:22ch;margin-inline:auto}
+/* La phrase s’éclaire mot à mot en défilant. */
+@supports(animation-timeline:view()){
+  .light{view-timeline:--light}
+  .light :global(.m){animation-name:lit;animation-duration:auto;animation-timing-function:linear;animation-fill-mode:both;animation-timeline:--light;animation-range:cover calc(12% + var(--i)*3%) cover calc(20% + var(--i)*3%)}
+}
+@keyframes lit{from{opacity:.16}}
 .values{padding-top:var(--sec)}
 .values ul{margin-top:clamp(32px,4vw,64px);row-gap:clamp(32px,4vw,56px)}
 .values li{border-top:1px solid var(--trait);padding-top:24px}

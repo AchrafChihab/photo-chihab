@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CreditLogo from "@/components/ui/CreditLogo";
 import Logo from "@/components/ui/Logo";
 import { SITE } from "@/lib/constants";
 
@@ -13,7 +14,7 @@ const LINKS = [
 
 export default function Footer() {
   return (
-    <footer>
+    <footer data-r="">
       <div className="wrap">
         <div className="cols">
           <div>
@@ -32,7 +33,12 @@ export default function Footer() {
             <li><a href={SITE.social.facebook} target="_blank" rel="noopener noreferrer">Facebook</a></li>
           </ul>
         </div>
-        <div className="bas"><span>© {new Date().getFullYear()} {SITE.name}</span></div>
+        <div className="bas">
+          <span>© {new Date().getFullYear()} {SITE.name}</span>
+          <a className="credit" href="https://ashrafchihab.com" target="_blank" rel="noopener">
+            Site créé par <CreditLogo /> Ashraf Chihab
+          </a>
+        </div>
       </div>
     </footer>
   );

@@ -16,12 +16,17 @@
 .grid figcaption{margin-top:10px;font-size:16px;line-height:1.4;color:var(--doux)}
 
 /* La première rangée, visible à l'arrivée, se pose sans jamais être cachée. */
-@keyframes settle{from{scale:1.06}}
-.first img{animation:settle 1.5s var(--out) backwards}
+@keyframes develop{from{scale:1.1;filter:var(--bain)}}
+.first img{animation:develop 2.6s var(--out) var(--arrivee) backwards}
+/* Chaque photo se révèle comme dans un bain de développement : pâle et grise, puis en couleur. */
+.grid{--bain:grayscale(1) sepia(.35) brightness(1.7) contrast(.55)}
+.grid :global(.ph) img{transition:scale .7s var(--out),filter .3s}
+.grid :global(.ph.pose) img{transition:scale 1.5s var(--out) var(--d,0s),filter 2.2s ease-out calc(var(--d,0s) + .25s)}
+.grid :global(.ph.attend) img{filter:var(--bain)}
 .touched img{animation:none}
 .touched :global(.ph){transition:none}
 .touched :global(.ph.attend){clip-path:inset(0)}
-.touched :global(.ph.attend) img{scale:1}
+.touched :global(.ph.attend) img{scale:1;filter:none}
 
 .box{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:64px var(--gut) 76px;border:0;background:color-mix(in srgb,var(--cacao) 96%,transparent);color:var(--papier);overflow:hidden}
 .box[open]{display:grid;place-items:center}

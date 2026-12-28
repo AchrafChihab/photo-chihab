@@ -19,7 +19,7 @@ export default function PortfolioPage() {
             <span>Ce que nous </span>
             <span><em>avons vu</em></span>
           </h1>
-          <p>Mariages, portraits, produits et événements, avec plus de trente ans d’expérience derrière l’appareil.</p>
+          <p className="entre">Mariages, portraits, produits et événements, avec plus de trente ans d’expérience derrière l’appareil.</p>
         </header>
         <Gallery />
       </div>

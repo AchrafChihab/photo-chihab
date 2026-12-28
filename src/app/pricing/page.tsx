@@ -18,7 +18,7 @@ const [essentiel, premium, surMesure] = PRICING_PACKAGES;
 type Package = (typeof PRICING_PACKAGES)[number];
 
 const Features = ({ p, two }: { p: Package; two?: boolean }) => (
-  <ul className={two ? `${o.lines} ${o.two}` : o.lines}>
+  <ul className={two ? `${o.lines} ${o.two}` : o.lines} data-r="">
     {p.features.map((f) => (
       <li key={f}>{f}</li>
     ))}
@@ -33,11 +33,11 @@ export default function PricingPage() {
           <span>À chaque projet, </span>
           <span><em>son propre devis</em></span>
         </h1>
-        <p>Trois formules comme point de départ. Le prix dépend de votre date, du lieu et de vos envies.</p>
+        <p className="entre">Trois formules comme point de départ. Le prix dépend de votre date, du lieu et de vos envies.</p>
       </header>
 
       <section id={premium.id} aria-labelledby="h-premium">
-        <div className={`ph gauche ${s.band}`} data-r="">
+        <div className={`deroule ${s.band}`}>
           <div className={`wrap ${o.grid}`}>
             <div className={s.lead}>
               <h2 id="h-premium">{premium.name}</h2>
@@ -55,7 +55,7 @@ export default function PricingPage() {
         {[essentiel, surMesure].map((p, i) => (
           <section key={p.id} id={p.id} className={i ? s.large : s.narrow} aria-labelledby={`h-${p.id}`}>
             <div className={s.rule} data-r="">
-              <h2 id={`h-${p.id}`}>{p.name}</h2>
+              <h2 id={`h-${p.id}`} className="net" data-r="">{p.name}</h2>
               <p>{p.description.replace("'", "’")}.</p>
               <Features p={p} two={i === 1} />
               <Link className="btn line" href="/contact">Demander un devis</Link>
