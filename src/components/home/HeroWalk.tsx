@@ -4,24 +4,28 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Pause, Play } from "lucide-react";
+import type { Dict } from "@/i18n";
+import { href, type Lang } from "@/i18n/lang";
 
-type Photo = { src: string; at?: string; dim?: boolean; alt: string };
+type Photo = { src: string; at?: string; dim?: boolean };
 
-// Pairs stand side by side; phones show only the first photo of a pair.
+// Alternative texts: hero.alts in src/i18n, in the same order. Pairs stand side by side; phones show only the first photo of a pair.
 const VIEWS: Photo[][] = [
   [
-    { src: "/images/team/photographer-main.jpg", at: "28% 50%", dim: true, alt: "Un photographe lève son appareil photo dans la lumière du soleil" },
-    { src: "/images/portfolio/gallery-02.jpg", at: "50% 45%", alt: "Les mariés s’embrassent sous une pluie de pétales" },
+    { src: "/images/team/photographer-main.jpg", at: "28% 50%", dim: true },
+    { src: "/images/portfolio/gallery-02.jpg", at: "50% 45%" },
   ],
-  [{ src: "/images/hero/hero-main.jpg", at: "62% 40%", alt: "Bouquet de mariée dans la dernière lumière" }],
-  [{ src: "/images/hero/hero-event.jpg", at: "50% 60%", alt: "Le public d’une conférence, assis dans une salle sombre" }],
-  [{ src: "/images/hero/hero-portrait.jpg", at: "58% 60%", alt: "Les mariés lâchent des ballons au bord d’une piscine" }],
+  [{ src: "/images/hero/hero-main.jpg", at: "62% 40%" }],
+  [{ src: "/images/hero/hero-event.jpg", at: "50% 60%" }],
+  [{ src: "/images/hero/hero-portrait.jpg", at: "58% 60%" }],
 ];
+
+const ORDER = VIEWS.flat().map((p) => p.src);
 
 const WAIT_MS = 6000;
 const TICK_MS = 250;
 
-export default function HeroWalk() {
+export default function HeroWalk({ lang, t, book }: { lang: Lang; t: Dict["hero"]; book: string }) {
   const root = useRef<HTMLElement>(null);
   const [{ current, leaving }, setView] = useState<{ current: number; leaving: number | null }>({ current: 0, leaving: null });
   const [stopped, setStopped] = useState(false);
@@ -55,7 +59,7 @@ export default function HeroWalk() {
   const state = (i: number) => (i === current ? (leaving === null ? "la" : "vient") : i === leaving ? "part" : "");
 
   return (
-    <section className="hero nuit" aria-label="Accueil" ref={root}>
+    <section className="hero nuit" aria-label={t.label} ref={root}>
       {VIEWS.map((photos, i) => (
         <div
           key={photos[0].src}
@@ -69,7 +73,7 @@ export default function HeroWalk() {
               <div key={p.src}>
                 <Image
                   src={p.src}
-                  alt={p.alt}
+                  alt={t.alts[ORDER.indexOf(p.src)]}
                   fill
                   sizes={photos.length === 1 ? "(max-width: 767px) 100vh, 100vw" : "(max-width: 767px) 67vh, 50vw"}
                   style={{ objectPosition: p.at, filter: p.dim ? "brightness(.72) sepia(.22)" : undefined }}
@@ -84,19 +88,19 @@ export default function HeroWalk() {
       <div className="voile" />
       <div className="copy wrap">
         <h1>
-          <span>Vos plus beaux jours, </span>
-          <span><em>gardés pour toujours</em></span>
+          <span>{t.title[0]} </span>
+          <span><em>{t.title[1]}</em></span>
         </h1>
-        <p className="sub">Photographe à Casablanca depuis plus de trente ans, pour vos mariages, baptêmes, séminaires et événements.</p>
+        <p className="sub">{t.sub}</p>
         <div className="acts">
-          <Link className="btn" href="/contact">Réserver une date</Link>
-          <Link className="btn line" href="/portfolio">Voir le portfolio</Link>
+          <Link className="btn" href={href(lang, "/contact")}>{book}</Link>
+          <Link className="btn line" href={href(lang, "/portfolio")}>{t.portfolio}</Link>
         </div>
       </div>
       <button
         type="button"
         className="pause"
-        aria-label={stopped ? "Lancer le défilement des photos" : "Mettre le défilement en pause"}
+        aria-label={stopped ? t.play : t.pause}
         onClick={() => setStopped(!stopped)}
       >
         {stopped ? <Play className="icon" /> : <Pause className="icon" />}

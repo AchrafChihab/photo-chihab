@@ -1,0 +1,11 @@
+.body{align-items:start;padding-bottom:var(--sec)}
+.photo{grid-column:1/7}
+.photo img{width:100%;height:auto;max-height:86svh;object-fit:cover}
+.text{grid-column:8/13}
+.text li+li{margin-top:clamp(28px,3vw,44px)}
+.text h2{font-size:clamp(26px,2.1vw,34px);line-height:1.15}
+.text li p{margin-top:12px;max-width:46ch}
+.travel{margin-top:32px;color:var(--doux);max-width:46ch}
+.text :global(.acts){margin-top:32px}
+.others{padding-bottom:var(--sec)}
+@media(max-width:767px){.text{margin-top:36px}}

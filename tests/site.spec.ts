@@ -1,7 +1,11 @@
 import { expect, test as base, type Page } from "@playwright/test";
 
 const SITE = "https://photo-chihab.ashrafchihab.com";
-const PAGES = ["/", "/services", "/portfolio", "/pricing", "/about", "/blog", "/contact"];
+const FRENCH = ["/", "/services", "/portfolio", "/pricing", "/about", "/blog", "/contact"];
+const CITY = "/photographe-mariage-marrakech";
+const inLang = (lang: string, path: string) => (lang === "fr" ? path : `/${lang}${path === "/" ? "" : path}`);
+// Opened in a browser: every French and Arabic page (Arabic reads right to left), a sample in English, one city page each.
+const PAGES = [...FRENCH, CITY, ...[...FRENCH, CITY].map((p) => inLang("ar", p)), "/en", "/en/contact", `/en${CITY}`];
 
 // Every test fails on a console error, a script error or a missing file, and never reaches WhatsApp.
 const test = base.extend<{ page: Page }>({
@@ -75,7 +79,62 @@ test("addresses, errors and cache", async ({ request }) => {
 
   const script = (await get("/")).text.match(/\/_next\/static\/[^"]+\.js/)![0];
   expect((await get(script)).cache).toContain("immutable");
-  expect((await get("/sitemap.xml")).text).toContain(`${SITE}/contact`);
+});
+
+test("every page exists in every language and names its translations", async ({ request }) => {
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  expect(urls).toHaveLength(17 * 3);
+  const titles = new Set<string>();
+  for (const url of urls) {
+    const r = await request.get(url.replace(SITE, "") || "/");
+    expect(r.status(), url).toBe(200);
+    const html = await r.text();
+    const lang = url.match(/\/(ar|en)(\/|$)/)?.[1] ?? "fr";
+    expect(html, url).toMatch(new RegExp(`<html lang="${lang === "fr" ? "fr-MA" : lang}" dir="${lang === "ar" ? "rtl" : "ltr"}"`));
+    expect(html, url).toContain(`rel="canonical" href="${url}"`);
+    const path = url.replace(SITE, "").replace(/^\/(ar|en)(?=\/|$)/, "") || "/";
+    for (const other of ["fr", "ar", "en"])
+      expect(html, url).toContain(`hrefLang="${other}" href="${SITE}${inLang(other, path).replace(/^\/$/, "")}"`);
+    expect(html.match(/<h1/g), url).toHaveLength(1);
+    titles.add(html.match(/<title>([^<]+)/)![1]);
+  }
+  expect(titles.size).toBe(urls.length);
+});
+
+test("language switch keeps the page", async ({ page, isMobile }) => {
+  await page.goto("/services");
+  await lensGone(page);
+  for (const [name, path] of [["العربية", "/ar/services"], ["English", "/en/services"], ["Français", "/services"]]) {
+    if (isMobile) await page.locator(".menu").click();
+    await page.locator("#nav").getByRole("link", { name }).click();
+    await page.waitForURL((url) => url.pathname === path);
+    await lensGone(page);
+  }
+});
+
+test("WhatsApp button: phones only, with a message for the page", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await lensGone(page);
+  const button = page.locator(".wa");
+  if (!isMobile) return expect(button).toBeHidden();
+  await expect(button).toBeInViewport({ ratio: 1 });
+  // It leaves the hero buttons free.
+  const box = (await button.boundingBox())!;
+  for (const other of await page.locator(".hero .btn, .pause").all()) {
+    const b = (await other.boundingBox())!;
+    expect(b.y + b.height <= box.y || b.y >= box.y + box.height || b.x + b.width <= box.x || b.x >= box.x + box.width).toBe(true);
+  }
+  const message = async () => decodeURIComponent((await button.getAttribute("href"))!);
+  expect(await message()).toContain("https://wa.me/212661668831?text=Bonjour");
+  await page.goto(CITY);
+  expect(await message()).toContain("mariage à Marrakech");
+  await page.goto(`/ar${CITY}`);
+  expect(await message()).toContain("مراكش");
+  await page.goto("/contact");
+  await lensGone(page);
+  await page.locator("#name").focus();
+  await expect(button).toBeHidden();
 });
 
 test("intro opens, then the lens carries the visitor to the next page", async ({ page, isMobile }) => {
@@ -91,7 +150,7 @@ test("intro opens, then the lens carries the visitor to the next page", async ({
   await expect(page).toHaveURL(/\/$/);
 });
 
-for (const path of PAGES.slice(1)) {
+for (const path of [...FRENCH.slice(1), CITY, "/ar/services", "/en/about"]) {
   test(`${path} still moves once the lens has opened`, async ({ page }) => {
     await page.goto(path);
     await lensGone(page);
@@ -134,6 +193,16 @@ test("portfolio: filter, enlarge, next, close", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.locator("dialog")).toBeHidden();
   await expect(shown.first()).toBeFocused();
+});
+
+test("Arabic portfolio: the next photo is on the left", async ({ page }) => {
+  await page.goto("/ar/portfolio");
+  await lensGone(page);
+  await page.locator("main figure button").first().click();
+  const caption = page.locator("dialog figcaption");
+  await expect(caption).toHaveText("إطلاق البالونات، قرب المسبح.");
+  await page.keyboard.press("ArrowLeft");
+  await expect(caption).toHaveText("خطوات معا، تحت النخلة.");
 });
 
 test("contact form prepares the WhatsApp message", async ({ page }) => {
