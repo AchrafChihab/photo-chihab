@@ -182,6 +182,10 @@ test("credit links to the author's site", async ({ page }) => {
   await expect(credit).toHaveAttribute("href", "https://ashrafchihab.com");
   await credit.scrollIntoViewIfNeeded();
   await expect(credit.locator("svg")).toBeVisible();
+  await expect(page.locator("footer")).not.toHaveClass(/attend|pose/, { timeout: 8000 });
+  await credit.hover();
+  // The logo stays filled while the line goes round it.
+  expect(await credit.locator("path").first().evaluate((p) => [getComputedStyle(p).fillOpacity, p.getAnimations().length])).toEqual(["1", 2]);
 });
 
 test("hero photos change by themselves", async ({ page }) => {

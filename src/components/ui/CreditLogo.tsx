@@ -1,7 +1,7 @@
-/** Logo of ashrafchihab.com, unchanged. It draws itself when the footer arrives (.ac in globals.css). */
+/** Logo of ashrafchihab.com, unchanged. It draws itself when the footer arrives; on hover a line traces it (.ac in globals.css). */
 export default function CreditLogo() {
   return (
-    <svg className="ac" viewBox="76 110 238 152" aria-hidden="true">
+    <svg className="ac" viewBox="76 110 238 152" role="img" aria-label="Ashraf Chihab">
       <linearGradient id="ac" x1="84" y1="186" x2="306" y2="186" gradientUnits="userSpaceOnUse">
         <stop stopColor="#2563eb" />
         <stop offset=".5" stopColor="#3b82f6" />

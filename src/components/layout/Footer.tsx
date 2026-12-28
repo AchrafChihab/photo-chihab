@@ -39,7 +39,7 @@ export default function Footer({ lang }: { lang: Lang }) {
             ))}
           </ul>
           <a className="credit" href="https://ashrafchihab.com" target="_blank" rel="noopener">
-            {t.footer.credit} <CreditLogo /> <bdi>Ashraf Chihab</bdi>
+            {t.footer.credit} <CreditLogo />
           </a>
         </div>
       </div>
