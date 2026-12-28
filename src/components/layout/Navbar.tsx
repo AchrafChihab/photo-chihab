@@ -57,6 +57,8 @@ export default function Navbar({ lang, t, book, lost }: NavbarProps) {
 
   return (
     <header className={`top${home ? " accueil" : ""}${home && overHero && !open ? " sur" : ""}`}>
+      {/* Phones: the page stays in sight under the menu, and touching it closes the menu. */}
+      <div className={`fond-menu${open ? " open" : ""}`} onClick={() => setOpen(false)} />
       <div className="wrap">
         <Link className="logo" dir="ltr" href={href(lang, "/")} onClick={() => setOpen(false)}><Logo key={pathname} /></Link>
         <button

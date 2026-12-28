@@ -176,6 +176,23 @@ for (const path of [...FRENCH.slice(1), CITY, "/ar/services", "/en/about"]) {
   });
 }
 
+test("mobile menu: a short panel, closed by touching the page", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones and tablets");
+  await page.goto("/services");
+  await lensGone(page);
+  const nav = page.locator("#nav");
+  await page.locator(".menu").click();
+  await expect(nav.getByRole("link", { name: "Portfolio" })).toBeInViewport({ ratio: 1 });
+  await expect(nav.locator(".btn")).toBeInViewport({ ratio: 1 });
+  // Clicks for real: fails if the dimmed layer covers the menu.
+  await nav.getByRole("link", { name: "Services" }).click({ trial: true });
+  const height = page.viewportSize()!.height;
+  expect((await nav.boundingBox())!.height).toBeLessThan(height / 2);
+  await page.mouse.click(100, height - 60);
+  await expect(nav).toBeHidden();
+  await expect(page).toHaveURL(/\/services$/);
+});
+
 test("credit links to the author's site", async ({ page }) => {
   await page.goto("/blog");
   const credit = page.getByRole("link", { name: "Site créé par Ashraf Chihab" });

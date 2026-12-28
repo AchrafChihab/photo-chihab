@@ -326,18 +326,24 @@ footer:not(.pose) .credit:is(:hover,:focus-visible) .ac path{stroke:var(--cacao)
   .menu{display:grid;place-items:center;width:48px;height:48px;margin-inline-end:-12px}
   .menu .x,.menu[aria-expanded=true] .m{display:none}
   .menu[aria-expanded=true] .x{display:block}
-  .top nav{color:var(--cacao);position:fixed;inset:var(--head) 0 0;background:var(--ivoire);padding:12px var(--gut) 28px;overflow:auto;visibility:hidden;clip-path:inset(0 0 100% 0);transition:clip-path .22s var(--out),visibility 0s .22s}
-  .top nav li{transform:translateY(28px);opacity:0;transition:transform .2s var(--out),opacity .2s ease}
-  .top nav.open li{transform:none;opacity:1;transition:transform .5s var(--out) calc(60ms + var(--i)*35ms),opacity .3s ease calc(60ms + var(--i)*35ms)}
-  .top nav a:not(.btn):active{transform:translateX(calc(8px*var(--sens)))}
+  /* Un volet court sous l’en-tête : deux colonnes de liens, puis langues et réservation sur une ligne. */
+  .top nav{color:var(--cacao);position:fixed;inset:var(--head) 0 auto;max-height:calc(100dvh - var(--head));background:var(--ivoire);padding:4px var(--gut) 16px;overflow:auto;visibility:hidden;clip-path:inset(0 0 100% 0);transition:clip-path .2s var(--out),visibility 0s .2s}
+  .top nav.open{visibility:visible;clip-path:inset(0);transition:clip-path .32s var(--tiroir)}
+  .fond-menu{position:fixed;inset:var(--head) 0 0;background:rgb(52 34 28/.42);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s .2s}
+  .fond-menu.open{opacity:1;visibility:visible;transition:opacity .3s ease}
+  .top nav>ul>li{transform:translateY(-8px);opacity:0;transition:transform .16s var(--out),opacity .16s ease}
+  .top nav.open>ul>li{transform:none;opacity:1;transition:transform .34s var(--out) calc(40ms + var(--i)*18ms),opacity .24s ease calc(40ms + var(--i)*18ms)}
   .menu:active{transform:scale(.94)}
-  .top nav.open{visibility:visible;clip-path:inset(0);transition:clip-path .38s var(--tiroir)}
-  .top nav ul{flex-direction:column;align-items:stretch;gap:0}
-  .top nav a:not(.btn){font:300 36px/1 var(--display);letter-spacing:-.02em;min-height:62px}
-  .top nav .langues a:not(.btn){font:400 20px/1 var(--text);min-height:52px;min-width:44px}
-  .top nav .langues li{transform:none;opacity:1}
-  .top nav .langues ul{flex-direction:row;gap:24px}
-  .top nav .btn{width:100%;min-height:56px;margin-top:20px}
+  .top nav>ul{display:grid;grid-template-columns:1fr 1fr;gap:0}
+  .top nav a:not(.btn){font:300 24px/1.1 var(--display);letter-spacing:-.01em;min-height:50px}
+  .top nav a:not(.btn)::after{display:none}
+  .top nav a:not(.btn):active{color:var(--rose)}
+  .top nav a[aria-current]{color:var(--rose);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px}
+  .top nav>ul>li:nth-last-child(-n+2){margin-top:12px;padding-top:14px;border-top:1px solid var(--trait);display:flex;align-items:center}
+  .top nav>ul>li:last-child{justify-content:flex-end}
+  .top nav .langues ul{gap:8px;margin-inline-start:-10px}
+  .top nav .langues a:not(.btn){font:500 16px/1 var(--text);min-height:48px;min-width:48px;justify-content:center}
+  .top nav .btn{min-height:48px;padding-inline:20px;font-size:16px}
   .autres{grid-template-columns:1fr 1fr}
   .autres li:nth-child(3){grid-column:1/-1}
   .avis .reste>*{grid-column:auto/span 6!important;margin-top:0!important}
@@ -376,8 +382,8 @@ footer:not(.pose) .credit:is(:hover,:focus-visible) .ac path{stroke:var(--cacao)
   .menu{display:none}
   .top .wrap{height:auto;flex-wrap:wrap}
   .top nav{position:static;padding:0;visibility:visible;clip-path:none}
-  .top nav ul{flex-flow:row wrap;gap:0 20px}
-  .top nav li{transform:none;opacity:1}
+  .top nav>ul{display:flex;flex-flow:row wrap;gap:0 20px}
+  .top nav>ul>li{transform:none;opacity:1}
 }
 .top nav a[aria-current]::after{transform:none}
 /* Changement de page : les lames se ferment sur l’écran, puis s’ouvrent sur la nouvelle page (PageLens). */
