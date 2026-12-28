@@ -44,6 +44,8 @@ Push to `main`. `.github/workflows/deploy.yml` does the rest:
 
 Deployments run one at a time. On the hosting, `scripts/deploy-remote.sh` only replaces or removes files that an earlier release put there. The last releases are kept in `~/photo-chihab-releases`.
 
+To test the rollback: Actions → Deploy → Run workflow, tick "Pretend the live check failed". The run ends in red and the site stays as it was.
+
 To undo a version that passed its checks: `git revert <commit>`, then push.
 
 ### Hosting access

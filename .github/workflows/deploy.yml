@@ -7,6 +7,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      rehearse_rollback:
+        description: Pretend the live check failed, to test the rollback
+        type: boolean
+        default: false
 
 # One run at a time on main, never interrupted: two deployments cannot overlap.
 concurrency:
@@ -106,6 +111,9 @@ jobs:
         run: npm test
         env:
           BASE_URL: ${{ env.SITE_URL }}
+      - name: Rehearse a failed live check
+        if: inputs.rehearse_rollback
+        run: exit 1
       - name: Roll back
         if: (failure() || cancelled()) && steps.activate.outcome != 'skipped'
         run: |
