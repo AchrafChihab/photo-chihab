@@ -63,6 +63,18 @@ function db(): PDO
             PRAGMA user_version = 1;
             SQL);
     }
+    if ($db->query('PRAGMA user_version')->fetchColumn() < 2) {
+        $db->exec('BEGIN IMMEDIATE');
+        // Asked again now that nobody else can write.
+        if ($db->query('PRAGMA user_version')->fetchColumn() < 2) {
+            // type is empty for a photo; bytes and crc describe the original, for the ZIP.
+            $db->exec("ALTER TABLE photos ADD COLUMN type TEXT NOT NULL DEFAULT '';
+                ALTER TABLE photos ADD COLUMN bytes INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE photos ADD COLUMN crc INTEGER NOT NULL DEFAULT 0;
+                PRAGMA user_version = 2");
+        }
+        $db->exec('COMMIT');
+    }
     return $db;
 }
 
@@ -99,7 +111,7 @@ function start(): void
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-store');
     header('X-Robots-Tag: noindex, nofollow, noarchive');
-    header("Content-Security-Policy: default-src 'none'; img-src 'self' blob:; style-src 'self' 'nonce-{$GLOBALS['nonce']}'; script-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+    header("Content-Security-Policy: default-src 'none'; img-src 'self' blob:; media-src 'self' blob:; style-src 'self' 'nonce-{$GLOBALS['nonce']}'; script-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     ini_set('log_errors', '1');
     ini_set('error_log', private_dir() . '/erreurs.log');
 }
@@ -221,5 +233,5 @@ function stop(int $status, string $message): never
         send_json($status, ['message' => $message]);
     }
     http_response_code($status);
-    page('Galerie privée', '<div class="etroit"><h1>' . e($message) . '</h1><p><a class="lien" href="/galerie">Galeries privées</a></p></div>');
+    page('Espace client', '<div class="etroit"><h1>' . e($message) . '</h1><p><a class="lien" href="/galerie">Espace client</a></p></div>');
 }

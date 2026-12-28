@@ -37,6 +37,7 @@ function admin(array $path, bool $post): never
         $post && $path === ['creer'] => create_gallery(),
         $post && $path === ['quitter'] => log_out(),
         $post && $gallery && $action === ['photo'] => upload($gallery, $back),
+        $post && $gallery && $action === ['video'] => upload_video($gallery),
         $post && $gallery && $action === ['mot-de-passe'] => change_password($gallery, $back),
         $post && $gallery && $action === ['supprimer-photo'] => delete_photo($gallery, $back),
         $post && $gallery && $action === ['supprimer'] => delete_gallery($gallery),
@@ -108,7 +109,7 @@ function client_password(string $back): string
             $password .= $i === 4 ? '-' : $letters[random_int(0, strlen($letters) - 1)];
         }
     }
-    if ($error = password_error($password, 6)) {
+    if ($error = password_error($password, 8)) {
         redirect($back, $error, true);
     }
     return $password;
@@ -124,18 +125,39 @@ function create_gallery(): never
 {
     $title = mb_substr(str_replace("\n", ' ', posted('titre')), 0, 80);
     if ($title === '') {
-        redirect('/galerie/admin', 'Donnez un nom à la galerie.', true);
+        redirect('/galerie/admin', 'Écrivez le nom du client.', true);
     }
+    $wanted = plain_name(posted('identifiant'));
     $password = client_password('/galerie/admin');
-    // É becomes e. The random end keeps addresses from being guessed.
-    $plain = preg_replace('/&([a-z]{1,2})(?:acute|grave|circ|uml|cedil|tilde|ring|lig|slash);/i', '$1', htmlentities($title, ENT_NOQUOTES, 'UTF-8'));
-    $base = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower(html_entity_decode($plain))), '-');
-    $slug = trim(substr($base, 0, 60), '-') ?: 'galerie';
-    $slug .= '-' . substr(bin2hex(random_bytes(3)), 0, 5);
+    $slug = $base = $wanted ?: (plain_name($title) ?: 'client');
+    // These words already mean something in the addresses.
+    $free = fn (string $name) => !in_array($name, ['admin', 'quitter', 'lib', 'ressources', 'index'], true) && !find_gallery($name);
+    if ($wanted && !$free($wanted)) {
+        redirect('/galerie/admin', "L’identifiant « $wanted » est déjà pris. Choisissez-en un autre.", true);
+    }
+    for ($i = 2; !$free($slug); $i++) {
+        $slug = "$base-$i";
+    }
     run('INSERT INTO galleries (slug, title, password, created) VALUES (?, ?, ?, ?)', [$slug, $title, password_hash($password, PASSWORD_DEFAULT), time()]);
     $id = (int) db()->lastInsertId();
     $_SESSION['passwords'][$id] = $password;
     redirect("/galerie/admin/$id");
+}
+
+/** « Été à Fès » becomes ete-a-fes. */
+function plain_name(string $text): string
+{
+    $plain = preg_replace('/&([a-z]{1,2})(?:acute|grave|circ|uml|cedil|tilde|ring|lig|slash);/i', '$1', htmlentities($text, ENT_NOQUOTES, 'UTF-8'));
+    $plain = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower(html_entity_decode($plain))), '-');
+    return trim(substr($plain, 0, 40), '-');
+}
+
+function upload_video(array $gallery): never
+{
+    // Lets the owner open other pages during a long upload.
+    session_write_close();
+    $answer = add_video_piece($gallery['id'], $_FILES['morceau'] ?? []);
+    send_json(isset($answer['message']) ? 422 : 200, $answer);
 }
 
 function upload(array $gallery, string $back): never
@@ -166,7 +188,7 @@ function delete_photo(array $gallery, string $back): never
         run('DELETE FROM photos WHERE id = ?', [$photo['id']]);
         remove_files($gallery['id'], $photo['file']);
     }
-    redirect("$back#photos", 'La photo est supprimée.');
+    redirect("$back#photos", 'Le fichier est supprimé.');
 }
 
 function delete_gallery(array $gallery): never
@@ -176,5 +198,5 @@ function delete_gallery(array $gallery): never
     array_map('unlink', glob("$dir/*") ?: []);
     @rmdir($dir);
     unset($_SESSION['passwords'][$gallery['id']]);
-    redirect('/galerie/admin', "La galerie « {$gallery['title']} » est supprimée.");
+    redirect('/galerie/admin', "L’espace « {$gallery['title']} » est supprimé.");
 }

@@ -35,9 +35,9 @@ function add_photo(int $gallery, array $upload): ?string
     if ($info[0] * $info[1] > MAX_PIXELS) {
         return 'Trop grande : 60 millions de pixels au maximum.';
     }
-    $name = mb_substr(preg_replace('/[\p{C}\/\\\\]/u', '', mb_scrub($upload['name'])), 0, 150) ?: 'photo';
-    if (run('SELECT 1 FROM photos WHERE gallery = ? AND name = ?', [$gallery, $name])->fetch()) {
-        return 'Une photo de ce nom est déjà dans la galerie.';
+    $name = clean_name($upload['name']);
+    if (name_taken($gallery, $name)) {
+        return NAME_TAKEN;
     }
 
     ini_set('memory_limit', '512M');
@@ -51,26 +51,54 @@ function add_photo(int $gallery, array $upload): ?string
     $file = bin2hex(random_bytes(16));
     is_dir(dirname(photo_path($gallery, $file, ''))) || @mkdir(dirname(photo_path($gallery, $file, '')), 0700);
     try {
-        $saved = true;
-        foreach (SIZES as $size => $side) {
-            $image = shrink($image, $side);
-            if ($size === 'grande') {
-                $image = turn($image, $orientation);
-                [$width, $height] = [imagesx($image), imagesy($image)];
-            }
-            imageinterlace($image, true);
-            $saved = $saved && imagejpeg($image, photo_path($gallery, $file, $size), 82);
-        }
-        if (!$saved || !move_uploaded_file($source, photo_path($gallery, $file, 'original'))) {
+        [$width, $height] = save_sizes($image, $orientation, $gallery, $file);
+        if (!move_uploaded_file($source, photo_path($gallery, $file, 'original'))) {
             throw new RuntimeException('Photo not written, is the disk full?');
         }
-        run('INSERT INTO photos (gallery, file, name, width, height) VALUES (?, ?, ?, ?, ?)', [$gallery, $file, $name, $width, $height]);
+        record_file($gallery, $file, $name, $width, $height);
     } catch (Throwable $e) {
         remove_files($gallery, $file);
         error_log((string) $e);
         return 'La photo n’a pas pu être enregistrée. Recommencez.';
     }
     return null;
+}
+
+const NAME_TAKEN = 'Un fichier de ce nom est déjà dans la galerie.';
+
+/** A name that is safe on the client's own computer, whatever its system. */
+function clean_name(string $name): string
+{
+    return mb_substr(ltrim(preg_replace('/[\p{C}\/\\\\:*?"<>|]/u', '', mb_scrub($name)), '. '), 0, 150) ?: 'fichier';
+}
+
+function name_taken(int $gallery, string $name): bool
+{
+    return (bool) run('SELECT 1 FROM photos WHERE gallery = ? AND name = ?', [$gallery, $name])->fetch();
+}
+
+/** Makes the sizes shown on the page. Returns the width and height of the picture, once turned. */
+function save_sizes(GdImage $image, mixed $orientation, int $gallery, string $file): array
+{
+    foreach (SIZES as $size => $side) {
+        $image = shrink($image, $side);
+        if ($size === 'grande') {
+            $image = turn($image, $orientation);
+            $shape = [imagesx($image), imagesy($image)];
+        }
+        imageinterlace($image, true);
+        if (!imagejpeg($image, photo_path($gallery, $file, $size), 82)) {
+            throw new RuntimeException('Picture not written, is the disk full?');
+        }
+    }
+    return $shape;
+}
+
+function record_file(int $gallery, string $file, string $name, int $width, int $height, string $type = '', ?string $original = null): void
+{
+    $original ??= photo_path($gallery, $file, 'original');
+    run('INSERT INTO photos (gallery, file, name, width, height, type, bytes, crc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [$gallery, $file, $name, $width, $height, $type, filesize($original), hexdec(hash_file('crc32b', $original))]);
 }
 
 /** New image on a white ground, at most $side wide and high. */
@@ -103,23 +131,25 @@ function remove_files(int $gallery, string $file): void
     }
 }
 
-/** Shows a photo to the owner or to a client of that very gallery. Anything else gets the same 404. */
+/** Sends a file to the owner or to a client of that very gallery. Anything else gets the same 404. */
 function send_photo(string $slug, string $id, string $size): never
 {
     open_session(read_only: true);
     $gallery = is_slug($slug) ? find_gallery($slug) : null;
-    $photo = $gallery && ctype_digit($id) && isset(SIZES[$size]) && (is_admin() || is_client($gallery))
-        ? run('SELECT file FROM photos WHERE id = ? AND gallery = ?', [$id, $gallery['id']])->fetch()
+    $photo = $gallery && ctype_digit($id) && (is_admin() || is_client($gallery))
+        ? run('SELECT * FROM photos WHERE id = ? AND gallery = ?', [$id, $gallery['id']])->fetch()
         : false;
-    $path = $photo ? photo_path($gallery['id'], $photo['file'], $size) : '';
-    if (!$photo || !is_file($path)) {
+    $known = $photo && (isset(SIZES[$size]) || $size === 'original' || ($size === 'video' && $photo['type'] !== ''));
+    $path = $known ? photo_path($gallery['id'], $photo['file'], $size === 'video' ? 'original' : $size) : '';
+    if (!$known || !is_file($path)) {
         stop(404, 'Cette page n’existe pas.');
     }
-    // A photo never changes under its number, so the client's own browser may keep it.
+    // A file never changes under its number, so the client's own browser may keep it.
     header('Cache-Control: private, max-age=604800, immutable');
-    header('Content-Type: image/jpeg');
-    header('Content-Length: ' . filesize($path));
-    header('Content-Disposition: inline; filename="photo.jpg"');
-    readfile($path);
-    exit;
+    [$type, $name] = match ($size) {
+        'original' => ['application/octet-stream', $photo['name']],
+        'video' => [$photo['type'], null],
+        default => ['image/jpeg', null],
+    };
+    send_parts([[filesize($path), $path]], $type, $name, "$size-{$photo['file']}");
 }

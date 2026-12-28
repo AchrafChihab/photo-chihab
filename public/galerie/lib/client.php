@@ -12,37 +12,46 @@ function is_client(array $gallery): bool
     return ($_SESSION['galleries'][$gallery['id']] ?? null) === $gallery['version'];
 }
 
-function home(): never
+/** The client's login is the end of the gallery's address: one name to remember. */
+function home(bool $post): never
 {
-    // People paste the whole link as well as the name.
-    $asked = is_string($_GET['nom'] ?? null) ? strtolower(trim($_GET['nom'])) : '';
-    $slug = basename(rtrim(strtok($asked, '?#') ?: '', '/'));
-    if (is_slug($slug)) {
+    if (!$post) {
+        foreach (array_keys($_SESSION['galleries'] ?? []) as $id) {
+            $gallery = run('SELECT * FROM galleries WHERE id = ?', [$id])->fetch();
+            $gallery && is_client($gallery) && redirect("/galerie/{$gallery['slug']}");
+        }
+        page('Espace client', view_login());
+    }
+    // People paste the whole link as well as the login.
+    $slug = basename(rtrim(strtok(strtolower(posted('identifiant')), '?#') ?: '', '/'));
+    $slug = is_slug($slug) ? $slug : '';
+    $gallery = find_gallery($slug);
+    $right = try_password('galerie', $slug, posted('mot_de_passe'), $gallery['password'] ?? null);
+    if ($right === true) {
+        session_regenerate_id(true);
+        $_SESSION['galleries'][$gallery['id']] = $gallery['version'];
         redirect("/galerie/$slug");
     }
-    page('Galeries privées', view_home($asked !== ''));
+    // The same words whether the login exists or not.
+    $error = is_int($right) ? wait_message($right) : 'L’identifiant ou le mot de passe n’est pas le bon. Vérifiez les deux dans le message du studio.';
+    is_int($right) || http_response_code(401);
+    page('Espace client', view_login($slug, $error));
 }
 
-function gallery(string $slug, bool $post): never
+function leave(): never
+{
+    unset($_SESSION['galleries']);
+    session_regenerate_id(true);
+    redirect('/galerie', 'Vous êtes déconnecté.');
+}
+
+function gallery(string $slug): never
 {
     $gallery = find_gallery($slug);
     if ($gallery && is_client($gallery)) {
-        $post && redirect("/galerie/$slug");
         page($gallery['title'], view_gallery($gallery, photos_of($gallery)), 'client');
     }
-    $error = '';
-    if ($post) {
-        $right = try_password('galerie', $slug, posted('mot_de_passe'), $gallery['password'] ?? null);
-        if ($right === true) {
-            session_regenerate_id(true);
-            $_SESSION['galleries'][$gallery['id']] = $gallery['version'];
-            redirect("/galerie/$slug");
-        }
-        // The same words whether the gallery exists or not.
-        $error = is_int($right) ? wait_message($right) : 'Ce mot de passe ne correspond pas à cette adresse. Vérifiez les deux dans le message du studio.';
-        is_int($right) || http_response_code(401);
-    }
-    page('Galerie privée', view_password('Votre galerie privée', 'Le mot de passe est dans le message envoyé par le studio.', "/galerie/$slug", $error));
+    page('Espace client', view_login($slug));
 }
 
 function photos_of(array $gallery): array
@@ -67,11 +76,11 @@ function favourite(string $slug): never
     $gallery = client_gallery($slug);
     // "12:1" is photo 12, chosen. The wanted state is sent, so a repeated request changes nothing.
     if (!preg_match('/^(\d{1,18}):([01])$/D', posted('photo'), $m)) {
-        stop(400, 'Cette photo n’existe pas.');
+        stop(400, 'Ce fichier n’existe pas.');
     }
     $found = run('UPDATE photos SET favourite = ? WHERE id = ? AND gallery = ?', [(int) $m[2], (int) $m[1], $gallery['id']])->rowCount();
     if (!$found) {
-        stop(404, 'Cette photo n’est plus dans la galerie.');
+        stop(404, 'Ce fichier n’est plus dans la galerie.');
     }
     // A selection changed after it was sent has to be sent again.
     run('UPDATE galleries SET finished = NULL WHERE id = ?', [$gallery['id']]);

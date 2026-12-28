@@ -63,7 +63,7 @@ export const fr = {
   footer: {
     line: <>Photographes à Casablanca<br />depuis plus de trente ans.</>,
     credit: "Site créé par",
-    clients: "Galeries clients",
+    clients: "Espace client",
   },
 
   whatsapp: {

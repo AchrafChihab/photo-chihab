@@ -39,7 +39,7 @@ Every animation has a fallback for visitors who ask their device for less motion
 
 ## Private client galleries
 
-`/galerie/admin` is for the studio: create a gallery, add photos, send the link and password, read the client's favourites. Clients open `/galerie/<name>`.
+`/galerie/admin` is for the studio: create a client, add photos and videos, send the login and password, read the client's favourites. Clients log in at `/galerie`, watch, choose, and download files one by one or all in a ZIP. Videos are sent in 16 MB pieces (4 GB at most each); the original files are what clients download.
 
 It is plain PHP (8.2+, with gd, exif and pdo_sqlite), the only part of the site that runs on the hosting. Photos, passwords (hashed) and choices are in `~/photo-chihab-private`, beside the website: deployments never touch it, and nothing in it can be opened directly. **There is no other copy: include that folder in the hosting's backups.**
 

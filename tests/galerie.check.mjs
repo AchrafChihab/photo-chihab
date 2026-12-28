@@ -1,6 +1,7 @@
 // Checks the private galleries (public/galerie) end to end with PHP's own server and a throwaway private folder.
 //   node tests/galerie.check.mjs           needs PHP 8.2+ with gd, exif and pdo_sqlite
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,6 +41,8 @@ function visitor() {
   return { open, post, cookie: () => cookie, setCookie: (c) => (cookie = c) };
 }
 const json = { accept: "application/json" };
+/** What the login page sends. */
+const enter = (v, path, mot_de_passe) => v.post("/galerie", { identifiant: path.split("/").pop(), mot_de_passe });
 
 const steps = [];
 const step = (name, run) => steps.push([name, run]);
@@ -131,9 +134,27 @@ step("the owner creates galleries", async () => {
     g.pass = page.match(/id="passe">([^<]+)/)[1];
     assert.ok(!page.includes("<b>&"), "title escaped");
   }
-  assert.match(a.path, /^\/galerie\/ete-a-fes-b-salma-b-[0-9a-f]{5}$/);
+  assert.equal(a.path, "/galerie/ete-a-fes-b-salma-b");
   assert.match(a.pass, /^[a-z2-9]{4}-[a-z2-9]{4}$/);
   assert.equal(b.pass, "autre-passe");
+});
+
+step("logins: chosen or made from the name, never twice, never a reserved word", async () => {
+  const create = async (data) => {
+    await owner.open("/galerie/admin");
+    const { to } = await owner.post("/galerie/admin/creer", { mot_de_passe: "", ...data });
+    if (to === "/galerie/admin") return null;
+    const login = (await owner.open(to)).text.match(/id="login">([^<]+)/)[1];
+    await owner.post(`${to}/supprimer`);
+    return login;
+  };
+  assert.equal(await create({ titre: "Baptême" }), "bapteme-2");
+  assert.equal(await create({ titre: "X", identifiant: "Salma & Yassine" }), "salma-yassine");
+  assert.equal(await create({ titre: "X", identifiant: "bapteme" }), null, "taken");
+  assert.equal(await create({ titre: "X", identifiant: "admin" }), null, "reserved");
+  assert.equal(await create({ titre: "Admin" }), "admin-2");
+  assert.equal(await create({ titre: "سلمى" }), "client");
+  assert.equal(await create({ titre: "X", mot_de_passe: "court" }), null, "password too short");
 });
 
 step("photos: real images only, turned, without metadata", async () => {
@@ -170,13 +191,13 @@ step("a client needs the right password, and learns nothing from the refusal", a
   assert.equal((await client.open(`${a.path}/photo/${a.photos[0]}/grande`)).status, 404);
   const asked = (await client.open(a.path)).text;
   assert.ok(!asked.includes("Salma"), "title not shown");
-  const strip = (r) => r.text.replaceAll(a.path, "X").replaceAll("/galerie/inconnue", "X").replace(/value="\w{64}"/g, "").replace(/nonce="[^"]+"/g, "");
-  const wrong = await client.post(a.path, { mot_de_passe: "faux" });
-  const unknown = await client.post("/galerie/inconnue", { mot_de_passe: "faux" });
+  const strip = (r) => r.text.replaceAll(a.path.split("/").pop(), "X").replaceAll("inconnue", "X").replace(/value="\w{64}"/g, "").replace(/nonce="[^"]+"/g, "");
+  const wrong = await enter(client, a.path, "faux");
+  const unknown = await enter(client, "/galerie/inconnue", "faux");
   assert.equal(wrong.status, 401);
   assert.equal(unknown.status, 401);
   assert.equal(strip(wrong), strip(unknown));
-  assert.equal((await client.post(a.path, { mot_de_passe: a.pass })).to, a.path);
+  assert.equal((await enter(client, a.path, a.pass)).to, a.path);
   assert.match((await client.open(a.path)).text, /Salma/);
   assert.equal((await client.open(`${a.path}/photo/${a.photos[0]}/petite`)).status, 200);
 });
@@ -185,7 +206,10 @@ step("a client stays in their own gallery", async () => {
   for (const path of [
     `${b.path}/photo/${b.photos[0]}/grande`,
     `${a.path}/photo/${b.photos[0]}/grande`,
-    `${a.path}/photo/${a.photos[0]}/original`,
+    `${b.path}/photo/${b.photos[0]}/original`,
+    `${a.path}/photo/${b.photos[0]}/original`,
+    `${a.path}/photo/${a.photos[0]}/video`,
+    `${a.path}/photo/${a.photos[0]}/partiel`,
     `${a.path}/photo/..%2f..%2fgaleries.sqlite/grande`,
     `${a.path}/photo/${a.photos[0]}/..%2f..%2f..%2fjeton.json`,
     `/galerie/..%2f..%2fphoto-chihab-private`,
@@ -200,7 +224,7 @@ step("a client stays in their own gallery", async () => {
   assert.doesNotMatch((await client.open("/galerie/ressources/")).text, /OFL|Index of/);
   assert.equal((await client.post(`${b.path}/favori`, { photo: `${b.photos[0]}:1` }, json)).status, 401);
   assert.equal((await client.post(`${a.path}/favori`, { photo: `${b.photos[0]}:1` }, json)).status, 404);
-  for (const path of ["/creer", "/1/photo", "/1/supprimer", "/1/mot-de-passe"]) assert.equal((await client.post(`/galerie/admin${path}`, { titre: "x" }, json)).status, 401, path);
+  for (const path of ["/creer", "/1/photo", "/1/video", "/1/supprimer", "/1/mot-de-passe"]) assert.equal((await client.post(`/galerie/admin${path}`, { titre: "x" }, json)).status, 401, path);
   assert.match((await client.open(b.path)).text, /Mot de passe/);
 });
 
@@ -222,18 +246,89 @@ step("favourites, note and selection reach the owner", async () => {
   assert.match((await owner.open(a.admin)).text, /Pas encore terminé/, "changed after sending");
 });
 
+const film = Buffer.concat([Buffer.from("0000001866747970" + "69736f6d00000200" + "69736f6d6d703431", "hex"), randomBytes(300_000)]);
+const piece = (at, end, more = {}) =>
+  owner.post(`${a.admin}/video`, { envoi: "ab".repeat(16), nom: "film: été?.mp4", position: at, total: film.length, morceau: file(film.subarray(at, end), "morceau"), ...more }, json).then((r) => ({ status: r.status, ...JSON.parse(r.text) }));
+
+step("a video arrives in pieces, also when the connection drops", async () => {
+  await owner.open(a.admin);
+  assert.equal((await piece(0, 9, { morceau: file("<?php echo 1;", "x.mp4") })).status, 422, "not a video");
+  assert.equal((await piece(0, 9, { envoi: "../../x" })).status, 422);
+  assert.equal((await piece(0, 9, { total: 5e9 })).status, 422);
+  assert.equal((await piece(0, 100_000)).recu, 100_000);
+  assert.equal((await piece(0, 100_000)).recu, 100_000, "sent twice, kept once");
+  assert.equal((await piece(200_000, 300_000)).recu, 100_000, "a gap is refused");
+  assert.equal((await piece(100_000, 200_000)).recu, 200_000);
+  const last = await Promise.all([piece(200_000, film.length), piece(200_000, film.length)]);
+  assert.deepEqual(last.map((r) => r.recu), [film.length, film.length], "last piece twice at once");
+  assert.match((await piece(0, 100_000, { envoi: "cd".repeat(16) })).message, /déjà/);
+  const page = (await owner.open(a.admin)).text;
+  assert.equal(page.split("film été.mp4</span>").length, 2, "one video, safe name");
+  a.film = page.match(/photo\/(\d+)\/video/)[1];
+});
+
+step("downloads: one file, a part of it, or everything in a ZIP", async () => {
+  const get = (path, headers = {}, v = client) => fetch(base + path, { redirect: "manual", headers: { cookie: v.cookie(), ...headers } });
+  const bytes = async (r) => Buffer.from(await r.arrayBuffer());
+  const one = await get(`${a.path}/photo/${a.photos[0]}/original`);
+  assert.equal(one.headers.get("content-disposition"), "attachment; filename*=UTF-8''IMG_2.jpg");
+  assert.ok((await bytes(one)).equals(jpeg), "the untouched original");
+  const video = `${a.path}/photo/${a.film}/video`;
+  const part = await get(video, { range: "bytes=100-199" });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get("content-type"), "video/mp4");
+  assert.equal(part.headers.get("content-range"), `bytes 100-199/${film.length}`);
+  assert.ok((await bytes(part)).equals(film.subarray(100, 200)));
+  assert.ok((await bytes(await get(video, { range: "bytes=-50" }))).equals(film.subarray(-50)));
+  assert.equal((await get(video, { range: `bytes=${film.length}-` })).status, 416);
+
+  const zip = `${a.path}/tout.zip`;
+  assert.equal((await get(zip, {}, visitor())).status, 303, "strangers are sent to the login");
+  assert.equal((await get(`${b.path}/tout.zip`)).status, 303);
+  const whole = await get(zip);
+  const all = await bytes(whole);
+  assert.equal(Number(whole.headers.get("content-length")), all.length);
+  const rest = await get(zip, { range: "bytes=150000-", "if-range": whole.headers.get("etag") });
+  assert.ok((await bytes(rest)).equals(all.subarray(150_000)), "resumed across files");
+  assert.equal((await get(zip, { range: "bytes=5-", "if-range": '"old"' })).status, 200, "changed since: starts again");
+  writeFileSync(join(temp, "tout.zip"), all);
+  execFileSync("unzip", ["-tq", join(temp, "tout.zip")]);
+  const inside = php(`$z = new ZipArchive; $z->open($argv[1], ZipArchive::CHECKCONS) === true || exit(1); for ($i = 0; $i < $z->numFiles; $i++) echo $z->getNameIndex($i), ':', md5($z->getFromIndex($i)), "\n";`, join(temp, "tout.zip")).toString();
+  const md5 = (path) => php("echo md5_file($argv[1]);", path).toString();
+  writeFileSync(join(temp, "film"), film);
+  assert.ok(inside.includes(`film été.mp4:${md5(join(temp, "film"))}`));
+  assert.equal(inside.trim().split("\n").length, 3);
+});
+
+step("a ZIP beyond 4 GB still gives the right positions", async () => {
+  const out = php(`
+    require $argv[1] . '/public/galerie/lib/telechargement.php';
+    $f = fopen($argv[2] . '/gros', 'w'); ftruncate($f, 2200000000); fclose($f); file_put_contents($argv[2] . '/petit', 'fin');
+    $crc = hexdec(hash_file('crc32b', $argv[2] . '/gros'));
+    $photos = [['name' => 'a', 'file' => 'gros', 'bytes' => 2200000000, 'crc' => $crc], ['name' => 'b', 'file' => 'gros', 'bytes' => 2200000000, 'crc' => $crc], ['name' => 'c', 'file' => 'petit', 'bytes' => 3, 'crc' => crc32('fin')]];
+    $z = fopen($argv[2] . '/gros.zip', 'w');
+    foreach (zip_parts($photos, time(), fn ($p) => $argv[2] . '/' . $p['file']) as $p) {
+      if ($p[1] === null) fwrite($z, $p[2]);
+      elseif ($p[0] > 9) fseek($z, $p[0], SEEK_CUR);
+      else fwrite($z, file_get_contents($p[1]));
+    }
+    fclose($z);
+    $r = new ZipArchive; echo $r->open($argv[2] . '/gros.zip', ZipArchive::CHECKCONS), $r->numFiles, $r->getFromName('c');`, root, temp).toString();
+  assert.equal(out, "13fin");
+});
+
 step("a new password closes the open sessions", async () => {
   await owner.open(a.admin);
   await owner.post(`${a.admin}/mot-de-passe`, { mot_de_passe: "nouveau-passe" });
   assert.match((await client.open(a.path)).text, /Mot de passe/);
   assert.equal((await client.open(`${a.path}/photo/${a.photos[0]}/petite`)).status, 404);
-  assert.equal((await client.post(a.path, { mot_de_passe: a.pass })).status, 401);
-  assert.equal((await client.post(a.path, { mot_de_passe: "nouveau-passe" })).status, 303);
+  assert.equal((await enter(client, a.path, a.pass)).status, 401);
+  assert.equal((await enter(client, a.path, "nouveau-passe")).status, 303);
   await client.open(a.path);
 
   const thief = visitor();
   thief.setCookie(owner.cookie());
-  assert.match((await thief.open("/galerie/admin")).text, /Nouvelle galerie/);
+  assert.match((await thief.open("/galerie/admin")).text, /Nouveau client/);
   const jeton = token();
   const again = visitor();
   await again.open(`/galerie/admin/installer?jeton=${jeton}`);
@@ -247,11 +342,11 @@ step("a new password closes the open sessions", async () => {
 step("deleting removes the photo, the files and the access", async () => {
   const id = a.admin.split("/").pop();
   await owner.open(a.admin);
-  assert.equal(readdirSync(join(priv, "photos", id)).length, 6);
+  assert.equal(readdirSync(join(priv, "photos", id)).length, 9);
   await owner.post(`${a.admin}/supprimer-photo`, { photo: b.photos[0] });
   assert.equal((await owner.open(`${b.path}/photo/${b.photos[0]}/petite`)).status, 200, "other gallery untouched");
   await owner.post(`${a.admin}/supprimer-photo`, { photo: a.photos[0] });
-  assert.equal(readdirSync(join(priv, "photos", id)).length, 3);
+  assert.equal(readdirSync(join(priv, "photos", id)).length, 6);
   assert.equal((await client.open(`${a.path}/photo/${a.photos[0]}/petite`)).status, 404);
   assert.equal((await owner.post(`${a.admin}/supprimer`)).to, "/galerie/admin");
   assert.ok(!existsSync(join(priv, "photos", id)));
@@ -263,21 +358,21 @@ step("deleting removes the photo, the files and the access", async () => {
 step("too many wrong passwords: even the right one waits", async () => {
   resetAttempts();
   await other.open(b.path);
-  const answers = await Promise.all(Array.from({ length: 30 }, (_, i) => other.post(b.path, { mot_de_passe: `essai${i}` })));
+  const answers = await Promise.all(Array.from({ length: 30 }, (_, i) => enter(other, b.path, `essai${i}`)));
   const count = (status) => answers.filter((r) => r.status === status).length;
   assert.equal(count(401), 20);
   assert.equal(count(429), 10);
-  const late = await other.post(b.path, { mot_de_passe: b.pass });
+  const late = await enter(other, b.path, b.pass);
   assert.equal(late.status, 429);
   assert.ok(Number(late.headers.get("retry-after")) > 0);
   assert.equal((await visitor().open("/galerie/admin")).status, 200);
   // Forty from many addresses close one gallery for a while, and a gallery that does not exist just the same.
   resetAttempts();
   php(`$d = new PDO('sqlite:' . $argv[1] . '/galeries.sqlite'); foreach ([$argv[2], 'inconnue'] as $s) $d->prepare("INSERT INTO attempts VALUES (?, 40, ?)")->execute(["galerie:$s", time() + 900]);`, priv, b.path.split("/").pop());
-  assert.equal((await other.post(b.path, { mot_de_passe: b.pass })).status, 429);
-  assert.equal((await other.post("/galerie/inconnue", { mot_de_passe: "x" })).status, 429);
+  assert.equal((await enter(other, b.path, b.pass)).status, 429);
+  assert.equal((await enter(other, "/galerie/inconnue", "x")).status, 429);
   resetAttempts();
-  assert.equal((await other.post(b.path, { mot_de_passe: b.pass })).status, 303);
+  assert.equal((await enter(other, b.path, b.pass)).status, 303);
 });
 
 step("a private folder inside the website is refused", async () => {

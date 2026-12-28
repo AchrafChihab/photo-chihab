@@ -108,7 +108,7 @@ test("private galleries answer, and hide their files", async ({ request }) => {
   const door = await request.get("/galerie");
   expect(door.status()).toBe(200);
   expect(door.headers()["x-robots-tag"]).toContain("noindex");
-  expect(await door.text()).toContain("Galeries privées");
+  expect(await door.text()).toContain("Espace <em>client</em>");
   expect((await request.get("/galerie/admin")).status()).toBe(200);
   for (const file of ["lib/socle.php", "lib/jeton.php"]) expect((await request.get(`/galerie/${file}`)).status()).toBe(404);
 });
