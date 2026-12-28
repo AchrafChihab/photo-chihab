@@ -102,6 +102,17 @@ test("every page exists in every language and names its translations", async ({ 
   expect(titles.size).toBe(urls.length);
 });
 
+// The local Apache has no PHP (tests/galerie.check.mjs covers the program): this checks the hosting.
+test("private galleries answer, and hide their files", async ({ request }) => {
+  test.skip(!process.env.BASE_URL, "needs the hosting's PHP");
+  const door = await request.get("/galerie");
+  expect(door.status()).toBe(200);
+  expect(door.headers()["x-robots-tag"]).toContain("noindex");
+  expect(await door.text()).toContain("Galeries privées");
+  expect((await request.get("/galerie/admin")).status()).toBe(200);
+  for (const file of ["lib/socle.php", "lib/jeton.php"]) expect((await request.get(`/galerie/${file}`)).status()).toBe(404);
+});
+
 test("language switch keeps the page", async ({ page, isMobile }) => {
   await page.goto("/services");
   await lensGone(page);
@@ -152,9 +163,16 @@ test("intro opens, then the lens carries the visitor to the next page", async ({
 
 for (const path of [...FRENCH.slice(1), CITY, "/ar/services", "/en/about"]) {
   test(`${path} still moves once the lens has opened`, async ({ page }) => {
+    // The page notes it itself: the lens is out of the way once "rouvrir" ends or it is removed. Looking from outside can come after the motion on a busy machine.
+    await page.addInitScript(() => {
+      let open = false;
+      document.addEventListener("animationend", (e) => {
+        if (e.animationName === "rouvrir") open = true;
+        else if ((open || !document.querySelector(".obturateur")) && (e.target as Element).closest("main")) document.documentElement.dataset.moved = e.animationName;
+      });
+    });
     await page.goto(path);
-    await lensGone(page);
-    expect(await page.locator("main").evaluate((m) => m.getAnimations({ subtree: true }).filter((a) => a.playState === "running" && a.timeline === document.timeline).length)).toBeGreaterThan(0);
+    await expect(page.locator("html")).toHaveAttribute("data-moved", /./, { timeout: 12000 });
   });
 }
 

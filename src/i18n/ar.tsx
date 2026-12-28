@@ -60,6 +60,7 @@ export const ar: Dict = {
   footer: {
     line: <>مصورون في الدار البيضاء<br />منذ أكثر من ثلاثين سنة.</>,
     credit: "تصميم الموقع:",
+    clients: "معارض الزبناء",
   },
 
   whatsapp: {

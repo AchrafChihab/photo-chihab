@@ -60,6 +60,7 @@ export const en: Dict = {
   footer: {
     line: <>Photographers in Casablanca<br />for more than thirty years.</>,
     credit: "Website by",
+    clients: "Client galleries",
   },
 
   whatsapp: {

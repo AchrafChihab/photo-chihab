@@ -26,6 +26,9 @@ export default function Footer({ lang }: { lang: Lang }) {
             <li><a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
             <li><a href={SITE.social.instagram} target="_blank" rel="noopener noreferrer">Instagram</a></li>
             <li><a href={SITE.social.facebook} target="_blank" rel="noopener noreferrer">Facebook</a></li>
+            {/* A PHP program, not a page of this site: a plain link. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <li><a href="/galerie" data-plein="">{t.footer.clients}</a></li>
           </ul>
         </div>
         <div className="bas">
