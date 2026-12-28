@@ -13,7 +13,7 @@ export default function Portfolio({ lang }: { lang: Lang }) {
           <Title lines={t.title} />
           <p className="entre">{t.intro}</p>
         </header>
-        <Gallery t={t.ui} texts={t.photos} rtl={dir === "rtl"} />
+        <Gallery t={t.ui} stories={t.stories} texts={t.photos} rtl={dir === "rtl"} />
       </div>
       <CTASection lang={lang} />
     </>

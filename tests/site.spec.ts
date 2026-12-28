@@ -84,7 +84,7 @@ test("addresses, errors and cache", async ({ request }) => {
 test("every page exists in every language and names its translations", async ({ request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  expect(urls).toHaveLength(17 * 3);
+  expect(urls).toHaveLength((17 + 4) * 3);
   const titles = new Set<string>();
   for (const url of urls) {
     const r = await request.get(url.replace(SITE, "") || "/");
@@ -124,11 +124,10 @@ test("language switch keeps the page", async ({ page, isMobile }) => {
   }
 });
 
-test("WhatsApp button: phones only, with a message for the page", async ({ page, isMobile }) => {
+test("WhatsApp button: always visible, with a message for the page", async ({ page }) => {
   await page.goto("/");
   await lensGone(page);
   const button = page.locator(".wa");
-  if (!isMobile) return expect(button).toBeHidden();
   await expect(button).toBeInViewport({ ratio: 1 });
   // It leaves the hero buttons free.
   const box = (await button.boundingBox())!;
@@ -288,4 +287,46 @@ test("contact form prepares the WhatsApp message", async ({ page }) => {
   await expect.poll(() => opened.length).toBe(1);
   expect(opened[0]).toContain("https://wa.me/212661668831?text=");
   expect(decodeURIComponent(opened[0])).toContain("Nom : Test & Essai");
+});
+
+test("pricing quote builder updates the WhatsApp link", async ({ page }) => {
+  await page.goto("/pricing");
+  await lensGone(page);
+  await page.getByRole("button", { name: "Séminaire / Corporate" }).click();
+  await page.getByRole("button", { name: "Livraison express 48 h" }).click();
+  await page.locator("#builder-city").selectOption("Marrakech");
+  const href = await page.getByRole("link", { name: "Envoyer ma demande sur WhatsApp" }).getAttribute("href");
+  const decoded = decodeURIComponent(href!);
+  expect(decoded).toContain("https://wa.me/212661668831?text=");
+  expect(decoded).toContain("Séminaire / Corporate");
+  expect(decoded).toContain("Marrakech");
+  expect(decoded).toContain("Livraison express 48 h");
+});
+
+test("portfolio story opens a multi-photo sequence", async ({ page }) => {
+  await page.goto("/portfolio");
+  await lensGone(page);
+  const storyButton = page.getByRole("button", { name: /Un mariage au riad/ });
+  await storyButton.click();
+  const dialog = page.locator("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("1 / 4");
+  await page.getByRole("button", { name: "Photo suivante" }).click();
+  await expect(dialog).toContainText("2 / 4");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(storyButton).toBeFocused();
+});
+
+test("blog article links work and FAQPage schema renders", async ({ page }) => {
+  await page.goto("/");
+  await lensGone(page);
+  const schema = await page.locator('script[type="application/ld+json"]').last().textContent();
+  expect(schema).toContain('"FAQPage"');
+
+  await page.goto("/blog");
+  await lensGone(page);
+  await page.getByRole("link", { name: "Lire l’article" }).first().click();
+  await expect(page).toHaveURL(/\/blog\/choisir-photographe-mariage-maroc$/);
+  await expect(page.locator("h1")).toContainText("photographe de mariage");
 });

@@ -309,10 +309,12 @@ html[lang=ar]{--display:var(--font-ar-display),var(--font-newsreader),serif;--te
 .douce{background:var(--blush)}
 .villes{margin-top:28px;display:flex;flex-wrap:wrap;align-items:center;gap:0 20px}
 .villes ul{display:flex;flex-wrap:wrap;gap:0 20px}
-/* WhatsApp : toujours sous le pouce, au téléphone seulement. Il s’efface pendant qu’on écrit dans un champ. */
-.wa{position:fixed;z-index:40;inset-inline-end:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:56px;height:56px;display:none;place-items:center;border-radius:50%;background:var(--rose);color:var(--papier);box-shadow:0 0 0 2px var(--papier),0 6px 18px rgb(52 34 28/.28);transition:transform .16s var(--out),background-color .3s;animation:naitre .5s calc(var(--arrivee) + .6s) backwards}
+/* WhatsApp : toujours visible, et s’efface pendant qu’on écrit dans un champ. */
+.wa{position:fixed;z-index:40;inset-inline-end:clamp(16px,2vw,28px);bottom:calc(clamp(16px,2vw,28px) + env(safe-area-inset-bottom));width:56px;height:56px;display:grid;place-items:center;border-radius:50%;background:var(--rose);color:var(--papier);box-shadow:0 0 0 2px var(--papier),0 6px 18px rgb(52 34 28/.28);transition:transform .16s var(--out),background-color .3s;animation:naitre .5s calc(var(--arrivee) + .6s) backwards}
+body:has(:is(input,select,textarea):focus) .wa{display:none}
 .wa svg{width:28px;height:28px;fill:currentColor}
 .wa:active{transform:scale(.94);background:var(--cacao)}
+@media(hover:hover) and (pointer:fine){.wa:hover{transform:translateY(-2px);background:var(--cacao)}}
 .fin{padding-block:var(--sec);text-align:center}
 .fin h2{padding-bottom:.14em;margin-bottom:-.14em;font-size:clamp(40px,5.4vw,84px)}
 .fin p{max-width:48ch;margin:24px auto 30px}
@@ -375,8 +377,6 @@ footer:not(.pose) .credit:is(:hover,:focus-visible) .ac path{stroke:var(--cacao)
 }
 @media(max-width:767px){
   :root{--head:64px}
-  .wa{display:grid}
-  body:has(:is(input,select,textarea):focus) .wa{display:none}
   footer .wrap{padding-bottom:96px}
   body{font-size:17px}
   .logo{font-size:26px}.logo svg{width:60px;height:48px}

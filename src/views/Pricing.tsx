@@ -3,6 +3,7 @@ import CTASection from "@/components/home/CTASection";
 import FAQSection from "@/components/home/FAQSection";
 import Title from "@/components/ui/Title";
 import { dict, href, type Dict, type Lang } from "@/i18n";
+import QuoteBuilder from "./QuoteBuilder";
 import o from "./opening.module.css";
 import s from "./pricing.module.css";
 
@@ -17,7 +18,7 @@ const Features = ({ p, two }: { p: Package; two?: boolean }) => (
 );
 
 export default function Pricing({ lang }: { lang: Lang }) {
-  const t = dict(lang).pricing;
+  const { pricing: t, dates } = dict(lang);
   const [essentiel, premium, surMesure] = t.packages;
   return (
     <div className={o.page}>
@@ -55,6 +56,8 @@ export default function Pricing({ lang }: { lang: Lang }) {
       </div>
 
       <p className={`wrap ${s.terms}`}>{t.terms}</p>
+
+      <QuoteBuilder t={t.builder} dates={dates} />
 
       <FAQSection lang={lang} />
       <CTASection lang={lang} />

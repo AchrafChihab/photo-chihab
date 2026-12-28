@@ -11,12 +11,12 @@ import { PHOTOS } from "@/lib/photos";
 
 // Places in PHOTOS, in walking order, with the part of the photo to keep in an upright frame.
 const WALK = [
-  { photo: 3, at: "50% 50%" },
-  { photo: 6, at: "50% 30%" },
+  { photo: 1, at: "50% 35%" },
+  { photo: 6, at: "50% 25%" },
   { photo: 9, at: "50% 50%" },
-  { photo: 12, at: "42% 60%" },
-  { photo: 5, at: "50% 50%" },
-  { photo: 1, at: "50% 50%" },
+  { photo: 12, at: "68% 40%" },
+  { photo: 5, at: "50% 45%" },
+  { photo: 8, at: "68% 35%" },
 ];
 
 interface HeroWalkProps {

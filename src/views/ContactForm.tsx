@@ -6,7 +6,7 @@ import type { Dict } from "@/i18n";
 import { SITE } from "@/lib/constants";
 import s from "./contact.module.css";
 
-const EMPTY = { name: "", email: "", phone: "", service: "", date: "", message: "" };
+const EMPTY = { name: "", email: "", phone: "", city: "", service: "", date: "", message: "" };
 type Field = keyof typeof EMPTY;
 type FormText = Dict["contact"]["form"];
 
@@ -22,6 +22,7 @@ function whatsappUrl(v: typeof EMPTY, { hello, labels }: FormText, dates: string
     [labels.name, v.name],
     [labels.email, v.email],
     [labels.phone, v.phone],
+    [labels.city, v.city],
     [labels.service, v.service],
     [labels.date, date],
   ]
@@ -114,6 +115,10 @@ export default function ContactForm({ t, dates }: { t: FormText; dates: string }
         <label htmlFor="phone">{t.phone}</label>
         <input {...props("phone")} type="tel" autoComplete="tel" />
       </div>
+      <div>
+        <label htmlFor="city">{t.city}</label>
+        <input {...props("city")} type="text" autoComplete="address-level2" />
+      </div>
       <div className={s.select}>
         <label htmlFor="service">{t.service}</label>
         <select {...props("service")}>
@@ -122,7 +127,7 @@ export default function ContactForm({ t, dates }: { t: FormText; dates: string }
         </select>
         <ChevronDown className="icon" aria-hidden="true" />
       </div>
-      <div className={s.full}>
+      <div>
         <label htmlFor="date">{t.date}</label>
         <input {...props("date")} type="date" />
         {error("date")}

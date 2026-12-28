@@ -14,7 +14,38 @@
 .terms{padding-top:clamp(48px,6vw,88px)}
 /* .wrap owns the max width, so the measure is set through padding. */
 .terms{padding-inline-end:max(var(--gut),calc(100% - 68ch - var(--gut)))}
+
+.builder{padding-top:var(--sec)}
+.builderHead{max-width:56ch}
+.builderHead p{margin-top:16px;color:var(--doux)}
+.builderGrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(28px,4vw,48px) 24px;margin-top:clamp(32px,4vw,52px);align-items:start}
+.builderControls{grid-column:1/8;display:grid;gap:32px}
+.group{border:0;padding:0;margin:0;min-width:0}
+.group legend,.field label{display:block;font-size:16px;font-weight:500;margin-bottom:12px;color:var(--cacao)}
+.pills{display:flex;flex-wrap:wrap;gap:10px}
+.pills button{min-height:44px;padding:0 18px;border-radius:99px;font-size:16px;color:var(--cacao);background:var(--papier);border:1px solid var(--trait);transition:background-color .22s,color .22s,border-color .22s}
+.pills button[aria-pressed="true"]{background:var(--cacao);color:var(--papier);border-color:var(--cacao)}
+@media(hover:hover) and (pointer:fine){
+  .pills button:not([aria-pressed="true"]):hover{border-color:var(--cacao)}
+}
+.builderRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.field input,.field select{display:block;width:100%;min-width:0;height:54px;padding:0 16px;font:400 18px/1.5 var(--text);color:var(--cacao);background:var(--papier);border:1px solid var(--doux);border-radius:12px}
+.field input[type="date"]{-webkit-appearance:none;appearance:none}
+.field input:focus-within{outline:3px solid var(--cacao);outline-offset:4px}
+.select{position:relative}
+.select select{-webkit-appearance:none;appearance:none;padding-inline-end:44px}
+.select svg{position:absolute;inset-inline-end:14px;bottom:16px;pointer-events:none}
+
+.preview{grid-column:9/13;background:var(--blush);padding:clamp(24px,3vw,36px);border-radius:16px;position:sticky;top:calc(var(--head) + 24px)}
+.previewLabel{font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--doux);font-weight:500}
+.previewText{margin:16px 0 24px;white-space:pre-line;font-size:17px;line-height:1.55;color:var(--cacao);padding-top:16px;border-top:1px solid color-mix(in srgb,var(--cacao) 18%,transparent)}
+.preview a{width:100%}
+
+@media(max-width:1023px){
+  .builderControls,.preview{grid-column:1/-1;position:static}
+}
 @media(max-width:767px){
   .detail{margin-top:28px}
   .narrow{margin-bottom:64px}
+  .builderRow{grid-template-columns:minmax(0,1fr)}
 }

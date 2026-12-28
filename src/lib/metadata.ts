@@ -28,7 +28,7 @@ export function pageMeta(lang: Lang, path: string, text: { title: string; descri
       siteName: SITE.name,
       locale: dict(lang).og,
       type: "website",
-      images: [{ url: IMAGE, width: 1200, height: 630, alt: title }],
+      images: [{ url: IMAGE, width: 1200, height: 800, alt: title }],
     },
     twitter: { card: "summary_large_image", title, description, images: [IMAGE] },
     robots: { index: true, follow: true, googleBot: { index: true, follow: true } },

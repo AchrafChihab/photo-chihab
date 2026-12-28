@@ -14,7 +14,7 @@
 
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
 .cascade>div{animation:field .9s var(--out) calc(var(--arrivee) + .4s + var(--n,0)*.09s) backwards}
-.cascade>:nth-child(2){--n:1}.cascade>:nth-child(3){--n:2}.cascade>:nth-child(4){--n:3}.cascade>:nth-child(5){--n:4}.cascade>:nth-child(6){--n:5}.cascade>:nth-child(7){--n:6}
+.cascade>:nth-child(2){--n:1}.cascade>:nth-child(3){--n:2}.cascade>:nth-child(4){--n:3}.cascade>:nth-child(5){--n:4}.cascade>:nth-child(6){--n:5}.cascade>:nth-child(7){--n:6}.cascade>:nth-child(8){--n:7}
 @keyframes field{from{opacity:0;transform:translateY(30px)}}
 .full{grid-column:1/-1}
 .form label{display:block;margin-bottom:8px;font-size:16px;font-weight:500}
