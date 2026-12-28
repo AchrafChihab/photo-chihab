@@ -1,83 +1,46 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { dict, href, LANGS, type Lang } from "@/i18n";
 import { SITE } from "./constants";
 
-interface PageMetaOptions {
-  title?: string;
-  description?: string;
-  path?: string;
-  image?: string;
-  noIndex?: boolean;
-}
+const IMAGE = "/images/og-default.jpg";
 
-export function generateMeta({
-  title,
-  description,
-  path = "",
-  image = "/images/og-default.jpg",
-  noIndex = false,
-}: PageMetaOptions = {}): Metadata {
-  const fullTitle = title
-    ? `${title} | ${SITE.name}`
-    : `${SITE.name}, photographe professionnel à Casablanca`;
+export const pageUrl = (lang: Lang, path: string): string => SITE.url + href(lang, path).replace(/^\/$/, "");
 
-  const fullDescription = description ?? SITE.description;
-  const url = `${SITE.url}${path}`;
+/** The same page in every language, for search engines. */
+export const alternates = (path: string): Record<string, string> => ({
+  ...Object.fromEntries(LANGS.map((l) => [l, pageUrl(l, path)])),
+  "x-default": pageUrl("fr", path),
+});
 
+export function pageMeta(lang: Lang, path: string, text: { title: string; description: string }): Metadata {
+  const title = `${text.title} | ${SITE.name}`;
+  const { description } = text;
+  const url = pageUrl(lang, path);
   return {
-    title: fullTitle,
-    description: fullDescription,
+    title,
+    description,
     metadataBase: new URL(SITE.url),
-    alternates: {
-      canonical: url,
-    },
+    alternates: { canonical: url, languages: alternates(path) },
     openGraph: {
-      title: fullTitle,
-      description: fullDescription,
+      title,
+      description,
       url,
       siteName: SITE.name,
-      locale: SITE.locale,
+      locale: dict(lang).og,
       type: "website",
-      images: [
-        {
-          url: image,
-          width: 1200,
-          height: 630,
-          alt: fullTitle,
-        },
-      ],
+      images: [{ url: IMAGE, width: 1200, height: 630, alt: title }],
     },
-    twitter: {
-      card: "summary_large_image",
-      title: fullTitle,
-      description: fullDescription,
-      images: [image],
-    },
-    robots: noIndex
-      ? { index: false, follow: false }
-      : { index: true, follow: true, googleBot: { index: true, follow: true } },
-    keywords: [
-      "photographe mariage Casablanca",
-      "photographe professionnel Maroc",
-      "studio photo Casablanca",
-      "photographie mariage Maroc",
-      "photographe portrait Casablanca",
-      "photographie événementielle Maroc",
-      "photographe commercial Casablanca",
-      "photographe baptême Casablanca",
-      "photographe séminaire Casablanca",
-      "photos mariage Maroc",
-      "reportage photo mariage",
-      "photographer Casablanca Morocco",
-    ],
+    twitter: { card: "summary_large_image", title, description, images: [IMAGE] },
+    robots: { index: true, follow: true, googleBot: { index: true, follow: true } },
   };
 }
 
-export const localBusinessSchema = {
+export const localBusinessSchema = (lang: Lang) => ({
   "@context": "https://schema.org",
   "@type": "LocalBusiness",
   "@id": `${SITE.url}/#business`,
   name: SITE.name,
-  description: SITE.description,
+  description: dict(lang).siteDescription,
   url: SITE.url,
   telephone: SITE.phone,
   email: SITE.email,
@@ -92,7 +55,7 @@ export const localBusinessSchema = {
     longitude: -7.5898,
   },
   logo: `${SITE.url}/images/logo/logo.png`,
-  image: `${SITE.url}/images/og-default.jpg`,
+  image: `${SITE.url}${IMAGE}`,
   openingHoursSpecification: [
     {
       "@type": "OpeningHoursSpecification",
@@ -106,4 +69,4 @@ export const localBusinessSchema = {
     "@type": "Country",
     name: "Morocco",
   },
-};
+});

@@ -5,20 +5,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import Logo from "@/components/ui/Logo";
+import type { Dict } from "@/i18n";
+import { barePath, href, LANG_NAMES, LANGS, type Lang } from "@/i18n/lang";
 
-const NAV_LINKS = [
-  { href: "/services", label: "Services" },
-  { href: "/portfolio", label: "Portfolio" },
-  { href: "/pricing", label: "Formules" },
-  { href: "/about", label: "À propos" },
-  { href: "/blog", label: "Blog" },
-  { href: "/contact", label: "Contact" },
-];
+const PAGES = ["services", "portfolio", "pricing", "about", "blog", "contact"] as const;
 
-export default function Navbar() {
+interface NavbarProps {
+  lang: Lang;
+  t: Dict["nav"];
+  book: string;
+  /** On the 404 page, languages lead to their home page. */
+  lost?: boolean;
+}
+
+export default function Navbar({ lang, t, book, lost }: NavbarProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const home = pathname === "/";
+  const home = pathname === href(lang, "/");
   const [overHero, setOverHero] = useState(true);
   const menuRef = useRef<HTMLButtonElement>(null);
 
@@ -55,33 +58,41 @@ export default function Navbar() {
   return (
     <header className={`top${home ? " accueil" : ""}${home && overHero && !open ? " sur" : ""}`}>
       <div className="wrap">
-        <Link className="logo" href="/" onClick={() => setOpen(false)}><Logo key={pathname} /></Link>
+        <Link className="logo" dir="ltr" href={href(lang, "/")} onClick={() => setOpen(false)}><Logo key={pathname} /></Link>
         <button
           ref={menuRef}
           className="menu"
           aria-expanded={open}
           aria-controls="nav"
-          aria-label="Menu"
+          aria-label={t.menu}
           onClick={() => setOpen(!open)}
         >
           <Menu className="icon m" />
           <X className="icon x" />
         </button>
-        <nav id="nav" className={open ? "open" : undefined} aria-label="Navigation principale">
+        <nav id="nav" className={open ? "open" : undefined} aria-label={t.label}>
           <ul>
-            {NAV_LINKS.map((link, i) => (
-              <li key={link.href} style={{ "--i": i } as CSSProperties}>
+            {PAGES.map((page, i) => (
+              <li key={page} style={{ "--i": i } as CSSProperties}>
                 <Link
-                  href={link.href}
-                  aria-current={pathname === link.href ? "page" : undefined}
+                  href={href(lang, `/${page}`)}
+                  aria-current={pathname === href(lang, `/${page}`) ? "page" : undefined}
                   onClick={() => setOpen(false)}
                 >
-                  {link.label}
+                  {t[page]}
                 </Link>
               </li>
             ))}
-            <li style={{ "--i": NAV_LINKS.length } as CSSProperties}>
-              <Link className="btn" href="/contact" onClick={() => setOpen(false)}>Réserver une date</Link>
+            <li className="langues" style={{ "--i": PAGES.length } as CSSProperties}>
+              <ul aria-label={t.languages}>
+                {LANGS.filter((l) => l !== lang).map((l) => (
+                  // A plain link: each language is a separate document, with its own fonts and direction.
+                  <li key={l}><a href={href(l, lost ? "/" : barePath(pathname))} hrefLang={l} lang={l} aria-label={`${LANG_NAMES[l].short}, ${LANG_NAMES[l].name}`} data-plein="">{LANG_NAMES[l].short}</a></li>
+                ))}
+              </ul>
+            </li>
+            <li style={{ "--i": PAGES.length + 1 } as CSSProperties}>
+              <Link className="btn" href={href(lang, "/contact")} onClick={() => setOpen(false)}>{book}</Link>
             </li>
           </ul>
         </nav>

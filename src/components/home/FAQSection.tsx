@@ -1,16 +1,17 @@
 import { Plus } from "lucide-react";
-import { FAQ } from "@/lib/constants";
+import { dict, type Lang } from "@/i18n";
 
-export default function FAQSection() {
+export default function FAQSection({ lang }: { lang: Lang }) {
+  const { faq } = dict(lang);
   return (
     <section className="faq" aria-labelledby="h-faq">
       <div className="wrap">
-        <h2 id="h-faq">Avant de nous écrire</h2>
+        <h2 id="h-faq">{faq.title}</h2>
         <div className="l">
-          {FAQ.map((item, i) => (
-            <details key={item.question} open={i === 0}>
-              <summary>{item.question}<Plus className="icon" /></summary>
-              <p>{item.answer}</p>
+          {faq.list.map(([question, answer], i) => (
+            <details key={question} open={i === 0}>
+              <summary>{question}<Plus className="icon" /></summary>
+              <p>{answer}</p>
             </details>
           ))}
         </div>

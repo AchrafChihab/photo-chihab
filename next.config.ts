@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Plain files: N0C serves them directly, no Node process on the hosting. Headers and redirects live in public/.htaccess.
   output: "export",
+  // Three root layouts (one per language), so the 404 page is a document of its own.
+  experimental: { globalNotFound: true },
   images: {
     loader: "custom",
     loaderFile: "./src/lib/image-loader.ts",

@@ -23,11 +23,14 @@ npm test           # tests out/ on desktop and mobile, so build first
 
 | What | Where |
 |---|---|
-| Name, phone, e-mail, services, FAQ, packages | `src/lib/constants.ts` |
-| Pages | `src/app/*/page.tsx` |
+| Name, phone, e-mail, social links | `src/lib/constants.ts` |
+| All texts: services, FAQ, packages, cities, WhatsApp messages | `src/i18n/fr.tsx`, `ar.tsx`, `en.tsx` |
+| Pages | `src/views/` |
 | Logo, page-change lens, scroll animations | `src/components/ui/` and `src/app/globals.css` |
 | Photos | `public/images/` (JPEG, 1920 px wide is enough) |
 | Redirects, cache, security headers | `public/.htaccess` |
+
+French is at the root (`/services`), Arabic under `/ar`, English under `/en`. The three text files must keep the same shape: the type check fails if one misses a line. To add a city, add it to `city.pages` in the three files and give it a photo in `src/views/City.tsx`.
 
 Put a photo in `public/images/` and use it with `next/image`. The build creates the smaller versions. When you replace a photo, give it a new file name: browsers keep the old one for a week.
 

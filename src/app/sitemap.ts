@@ -1,19 +1,13 @@
-import { MetadataRoute } from "next";
-import { SITE } from "@/lib/constants";
+import type { MetadataRoute } from "next";
+import { CITY_PATHS, LANGS } from "@/i18n";
+import { alternates, pageUrl } from "@/lib/metadata";
+import { MAIN_PATHS } from "@/views/routes";
 
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = SITE.url;
-  const now = new Date();
-
-  return [
-    { url: base, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
-    { url: `${base}/services`, lastModified: now, changeFrequency: "monthly", priority: 0.9 },
-    { url: `${base}/portfolio`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
-    { url: `${base}/pricing`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${base}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${base}/blog`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${base}/contact`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-  ];
+  const lastModified = new Date();
+  return [...MAIN_PATHS, ...CITY_PATHS.map((p) => `/${p}`)].flatMap((path) =>
+    LANGS.map((lang) => ({ url: pageUrl(lang, path), lastModified, alternates: { languages: alternates(path) } })),
+  );
 }
