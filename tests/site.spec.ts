@@ -188,6 +188,9 @@ test("mobile menu: a short panel, closed by touching the page", async ({ page, i
   await nav.getByRole("link", { name: "Services" }).click({ trial: true });
   const height = page.viewportSize()!.height;
   expect((await nav.boundingBox())!.height).toBeLessThan(height / 2);
+  // In the end nothing stays blurred or hidden, and the lens of the logo is wide open.
+  await expect.poll(() => nav.locator("ul > li").evaluateAll((all) => all.every((li) => getComputedStyle(li).filter === "none" && getComputedStyle(li).opacity === "1"))).toBe(true);
+  await expect(page.locator(".top .logo .verre")).toHaveCSS("transform", "none");
   await page.mouse.click(100, height - 60);
   await expect(nav).toBeHidden();
   await expect(page).toHaveURL(/\/services$/);

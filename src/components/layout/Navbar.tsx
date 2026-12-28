@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
 import Logo from "@/components/ui/Logo";
 import type { Dict } from "@/i18n";
 import { barePath, href, LANG_NAMES, LANGS, type Lang } from "@/i18n/lang";
@@ -56,7 +55,7 @@ export default function Navbar({ lang, t, book, lost }: NavbarProps) {
   }, [open]);
 
   return (
-    <header className={`top${home ? " accueil" : ""}${home && overHero && !open ? " sur" : ""}`}>
+    <header className={`top${home ? " accueil" : ""}${home && overHero && !open ? " sur" : ""}${open ? " ouvert" : ""}`}>
       {/* Phones: the page stays in sight under the menu, and touching it closes the menu. */}
       <div className={`fond-menu${open ? " open" : ""}`} onClick={() => setOpen(false)} />
       <div className="wrap">
@@ -69,8 +68,7 @@ export default function Navbar({ lang, t, book, lost }: NavbarProps) {
           aria-label={t.menu}
           onClick={() => setOpen(!open)}
         >
-          <Menu className="icon m" />
-          <X className="icon x" />
+          <span className="barres" />
         </button>
         <nav id="nav" className={open ? "open" : undefined} aria-label={t.label}>
           <ul>
