@@ -23,7 +23,7 @@ export default function Home({ lang }: { lang: Lang }) {
   const [first, ...others] = t.reviews;
   return (
     <>
-      <HeroWalk lang={lang} t={all.hero} book={all.book} />
+      <HeroWalk lang={lang} t={all.hero} portfolio={all.portfolio} book={all.book} />
 
       <section className="studio wrap" aria-labelledby="h-studio">
         <div className="duo">

@@ -85,13 +85,6 @@ export const en: Dict = {
     portfolio: "See the portfolio",
     play: "Play the photo slideshow",
     pause: "Pause the photo slideshow",
-    alts: [
-      "A photographer raises a camera into the sunlight",
-      "The newlyweds kiss under a shower of petals",
-      "Bridal bouquet in the last light of the day",
-      "The audience of a conference, seated in a dark room",
-      "The newlyweds release balloons beside a pool",
-    ],
   },
 
   home: {

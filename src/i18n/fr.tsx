@@ -88,13 +88,6 @@ export const fr = {
     portfolio: "Voir le portfolio",
     play: "Lancer le défilement des photos",
     pause: "Mettre le défilement en pause",
-    alts: [
-      "Un photographe lève son appareil photo dans la lumière du soleil",
-      "Les mariés s’embrassent sous une pluie de pétales",
-      "Bouquet de mariée dans la dernière lumière",
-      "Le public d’une conférence, assis dans une salle sombre",
-      "Les mariés lâchent des ballons au bord d’une piscine",
-    ],
   },
 
   home: {

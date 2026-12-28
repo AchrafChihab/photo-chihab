@@ -1,92 +1,59 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Pause, Play } from "lucide-react";
+import { ArrowRight, Pause, Play } from "lucide-react";
+import { BLADE_EDGE, BLADES } from "@/components/ui/Camera";
 import type { Dict } from "@/i18n";
 import { href, type Lang } from "@/i18n/lang";
+import { PHOTOS } from "@/lib/photos";
 
-type Photo = { src: string; at?: string; dim?: boolean };
-
-// Alternative texts: hero.alts in src/i18n, in the same order. Pairs stand side by side; phones show only the first photo of a pair.
-const VIEWS: Photo[][] = [
-  [
-    { src: "/images/team/photographer-main.jpg", at: "28% 50%", dim: true },
-    { src: "/images/portfolio/gallery-02.jpg", at: "50% 45%" },
-  ],
-  [{ src: "/images/hero/hero-main.jpg", at: "62% 40%" }],
-  [{ src: "/images/hero/hero-event.jpg", at: "50% 60%" }],
-  [{ src: "/images/hero/hero-portrait.jpg", at: "58% 60%" }],
+// Places in PHOTOS, in walking order, with the part of the photo to keep in an upright frame.
+const WALK = [
+  { photo: 3, at: "50% 50%" },
+  { photo: 6, at: "50% 30%" },
+  { photo: 9, at: "50% 50%" },
+  { photo: 12, at: "42% 60%" },
+  { photo: 5, at: "50% 50%" },
+  { photo: 1, at: "50% 50%" },
 ];
 
-const ORDER = VIEWS.flat().map((p) => p.src);
+interface HeroWalkProps {
+  lang: Lang;
+  t: Dict["hero"];
+  portfolio: Dict["portfolio"];
+  book: string;
+}
 
-const WAIT_MS = 6000;
-const TICK_MS = 250;
-
-export default function HeroWalk({ lang, t, book }: { lang: Lang; t: Dict["hero"]; book: string }) {
+export default function HeroWalk({ lang, t, portfolio, book }: HeroWalkProps) {
   const root = useRef<HTMLElement>(null);
-  const [{ current, leaving }, setView] = useState<{ current: number; leaving: number | null }>({ current: 0, leaving: null });
+  const [step, setStep] = useState(0);
   const [stopped, setStopped] = useState(false);
+  const next = () => setStep((s) => s + 1);
 
   useEffect(() => {
-    // Only the browser knows this setting, so it cannot be the initial state of the prerendered page.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (matchMedia("(prefers-reduced-motion:reduce)").matches) setStopped(true);
+    const el = root.current!;
+    const onScreen = new IntersectionObserver(([e]) => el.toggleAttribute("data-hors", !e.isIntersecting), { threshold: 0.3 });
+    onScreen.observe(el);
+    return () => onScreen.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (stopped) return;
-    let idle = 0;
-    let visible = true;
-    const onScreen = new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: 0.3 });
-    onScreen.observe(root.current!);
-    const timer = setInterval(() => {
-      // main is inert while the mobile menu is open
-      if (!visible || document.hidden || root.current?.closest("[inert]")) return;
-      idle += TICK_MS;
-      if (idle < WAIT_MS) return;
-      idle = 0;
-      setView((v) => ({ current: (v.current + 1) % VIEWS.length, leaving: v.current }));
-    }, TICK_MS);
-    return () => {
-      clearInterval(timer);
-      onScreen.disconnect();
-    };
-  }, [stopped]);
-
-  const state = (i: number) => (i === current ? (leaving === null ? "la" : "vient") : i === leaving ? "part" : "");
-
   return (
-    <section className="hero nuit" aria-label={t.label} ref={root}>
-      {VIEWS.map((photos, i) => (
-        <div
-          key={photos[0].src}
-          className={`vue ${photos.length === 1 ? "seule" : ""} ${state(i)}`}
-          onAnimationEnd={i === current ? () => setView((v) => ({ ...v, leaving: null })) : undefined}
-        >
-          {photos.map((p) => {
-            // The one photo every screen size shows first.
-            const first = i === 0 && p === photos[0];
-            return (
-              <div key={p.src}>
-                <Image
-                  src={p.src}
-                  alt={t.alts[ORDER.indexOf(p.src)]}
-                  fill
-                  sizes={photos.length === 1 ? "(max-width: 767px) 100vh, 100vw" : "(max-width: 767px) 67vh, 50vw"}
-                  style={{ objectPosition: p.at, filter: p.dim ? "brightness(.72) sepia(.22)" : undefined }}
-                  loading={first ? "eager" : "lazy"}
-                  fetchPriority={i === 0 ? "high" : "low"}
-                />
-              </div>
-            );
-          })}
-        </div>
-      ))}
-      <div className="voile" />
-      <div className="copy wrap">
+    <section className="hero" aria-label={t.label} ref={root} data-stop={stopped || undefined}>
+      {/* The lens of the logo, very large, turns one notch with each photo. */}
+      <svg className="grand-objectif" viewBox="-60 -60 120 120" aria-hidden="true">
+        <clipPath id="grand-objectif"><circle r="55" /></clipPath>
+        <circle className="disque" r="60" />
+        <circle className="bague" r="57" />
+        <g clipPath="url(#grand-objectif)">
+          <g className="cran" style={{ transform: `rotate(${step * 30}deg)` }}>
+            <path className="jour" d="M50 0L25 43.3H-25L-50 0L-25-43.3H25Z" transform="scale(.66)" />
+            {BLADES.map((a) => <path key={a} d={BLADE_EDGE} transform={`rotate(${a}) translate(33) rotate(30) scale(.4 1) rotate(-30)`} />)}
+          </g>
+        </g>
+      </svg>
+      <div className="copy">
         <h1>
           <span>{t.title[0]} </span>
           <span><em>{t.title[1]}</em></span>
@@ -97,14 +64,41 @@ export default function HeroWalk({ lang, t, book }: { lang: Lang; t: Dict["hero"
           <Link className="btn line" href={href(lang, "/portfolio")}>{t.portfolio}</Link>
         </div>
       </div>
-      <button
-        type="button"
-        className="pause"
-        aria-label={stopped ? t.play : t.pause}
-        onClick={() => setStopped(!stopped)}
-      >
-        {stopped ? <Play className="icon" /> : <Pause className="icon" />}
-      </button>
+      <div className="defile">
+        {/* Touching the photos also calls the next one; the keyboard has the button. */}
+        <div className="file" onClick={next}>
+          {WALK.map(({ photo, at }, i) => {
+            // 0 stands in front, 1 to 4 wait behind, 5 has just walked past.
+            const place = (((i - step) % WALK.length) + WALK.length) % WALK.length;
+            return (
+              <div key={photo} className="tirage" data-place={place} style={{ "--i": i } as CSSProperties}>
+                <Image
+                  src={PHOTOS[photo].src}
+                  alt={portfolio.photos[photo][0]}
+                  fill
+                  sizes="(max-width: 1023px) 60vw, 32vw"
+                  style={{ objectPosition: at }}
+                  loading="eager"
+                  fetchPriority={i === 0 ? "high" : "low"}
+                />
+              </div>
+            );
+          })}
+        </div>
+        <div className="commandes">
+          <p key={step}>{portfolio.photos[WALK[step % WALK.length].photo][1]}</p>
+          <button type="button" className="pause" aria-label={stopped ? t.play : t.pause} onClick={() => setStopped(!stopped)}>
+            {stopped ? <Play className="icon" /> : <Pause className="icon" />}
+          </button>
+          <button type="button" className="suivante" aria-label={portfolio.ui.next} onClick={next}>
+            {/* The ring is the clock: once it is full, the next photo walks in. */}
+            <svg key={step} viewBox="0 0 60 60" aria-hidden="true" className={step ? undefined : "premiere"} onAnimationEnd={next}>
+              <circle cx="30" cy="30" r="29" pathLength="1" />
+            </svg>
+            <ArrowRight className="icon" />
+          </button>
+        </div>
+      </div>
     </section>
   );
 }

@@ -132,7 +132,7 @@ test("WhatsApp button: phones only, with a message for the page", async ({ page,
   await expect(button).toBeInViewport({ ratio: 1 });
   // It leaves the hero buttons free.
   const box = (await button.boundingBox())!;
-  for (const other of await page.locator(".hero .btn, .pause").all()) {
+  for (const other of await page.locator(".hero .btn, .commandes button").all()) {
     const b = (await other.boundingBox())!;
     expect(b.y + b.height <= box.y || b.y >= box.y + box.height || b.x + b.width <= box.x || b.x >= box.x + box.width).toBe(true);
   }
@@ -210,7 +210,27 @@ test("credit links to the author's site", async ({ page }) => {
 
 test("hero photos change by themselves", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".hero .vue").nth(1)).toHaveClass(/vient|la/, { timeout: 12000 });
+  await expect(page.locator(".tirage").nth(1)).toHaveAttribute("data-place", "0", { timeout: 12000 });
+});
+
+test("hero: next photo on request, and pause", async ({ page }) => {
+  await page.goto("/");
+  await lensGone(page);
+  await page.getByRole("button", { name: "Mettre le défilement en pause" }).click();
+  const photos = page.locator(".tirage");
+  const front = () => photos.evaluateAll((all) => all.findIndex((p) => p.getAttribute("data-place") === "0"));
+  const start = await front();
+  const count = await photos.count();
+  // All the way round, back to the first one.
+  for (let i = 1; i <= count; i++) {
+    await page.getByRole("button", { name: "Photo suivante" }).click();
+    expect(await front()).toBe((start + i) % count);
+  }
+  // Paused: the ring stands still.
+  const ring = () => page.locator(".suivante circle").evaluate((c) => getComputedStyle(c).strokeDashoffset);
+  const before = await ring();
+  await page.waitForTimeout(600);
+  expect(await ring()).toBe(before);
 });
 
 test("reduced motion: no intro", async ({ page }) => {

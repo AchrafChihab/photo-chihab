@@ -20,17 +20,7 @@ interface NavbarProps {
 export default function Navbar({ lang, t, book, lost }: NavbarProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const home = pathname === href(lang, "/");
-  const [overHero, setOverHero] = useState(true);
   const menuRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const hero = document.querySelector(".hero");
-    if (!home || !hero) return;
-    const seen = new IntersectionObserver(([e]) => setOverHero(e.isIntersecting), { rootMargin: "-72px 0px 0px 0px" });
-    seen.observe(hero);
-    return () => seen.disconnect();
-  }, [home]);
 
   useEffect(() => {
     if (!open) return;
@@ -55,7 +45,7 @@ export default function Navbar({ lang, t, book, lost }: NavbarProps) {
   }, [open]);
 
   return (
-    <header className={`top${home ? " accueil" : ""}${home && overHero && !open ? " sur" : ""}${open ? " ouvert" : ""}`}>
+    <header className={`top${open ? " ouvert" : ""}`}>
       {/* Phones: the page stays in sight under the menu, and touching it closes the menu. */}
       <div className={`fond-menu${open ? " open" : ""}`} onClick={() => setOpen(false)} />
       <div className="wrap">
