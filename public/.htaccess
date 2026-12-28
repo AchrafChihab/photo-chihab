@@ -19,6 +19,10 @@ RewriteCond %{HTTP_HOST} ^photo-chihab\.ashrafchihab\.com$ [NC]
 RewriteCond %{THE_REQUEST} !\s/\.well-known/
 RewriteRule ^ https://photo-chihab.ashrafchihab.com%{REQUEST_URI} [R=301,L]
 
+# Private client galleries: a small PHP program answers every /galerie address. Its other files cannot be opened.
+RewriteRule ^galerie/(index\.php|ressources/[a-z-]+\.(css|js|svg|woff2))$ - [L]
+RewriteRule ^galerie(/|$) /galerie/index.php [L]
+
 # One address per page: /services, never /services.html or /services/
 RewriteCond %{THE_REQUEST} \s/index\.html[\s?]
 RewriteRule ^index\.html$ / [R=301,L]

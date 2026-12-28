@@ -28,10 +28,27 @@ npm test           # tests out/ on desktop and mobile, so build first
 | Logo, page-change lens, scroll animations | `src/components/ui/` and `src/app/globals.css` |
 | Photos | `public/images/` (JPEG, 1920 px wide is enough) |
 | Redirects, cache, security headers | `public/.htaccess` |
+| Private client galleries | `public/galerie/` |
 
 Put a photo in `public/images/` and use it with `next/image`. The build creates the smaller versions. When you replace a photo, give it a new file name: browsers keep the old one for a week.
 
 Every animation has a fallback for visitors who ask their device for less motion.
+
+## Private client galleries
+
+`/galerie/admin` is for the studio: create a gallery, add photos, send the link and password, read the client's favourites. Clients open `/galerie/<name>`.
+
+It is plain PHP (8.2+, with gd, exif and pdo_sqlite), the only part of the site that runs on the hosting. Photos, passwords (hashed) and choices are in `~/photo-chihab-private`, beside the website: deployments never touch it, and nothing in it can be opened directly. **There is no other copy: include that folder in the hosting's backups.**
+
+To choose the owner's password, the first time or when it is lost, run this on the hosting. It prints a link that works once, for 24 hours:
+
+```bash
+php ~/photo-chihab/galerie/lib/jeton.php
+```
+
+Tests: `node tests/galerie.check.mjs`. Errors on the hosting: `~/photo-chihab-private/erreurs.log`.
+
+Export photos in sRGB: colour profiles are not kept.
 
 ## Publishing
 

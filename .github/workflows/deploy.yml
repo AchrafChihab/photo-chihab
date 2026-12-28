@@ -39,6 +39,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: bash tests/deploy-remote.test.sh
+      - run: node tests/galerie.check.mjs
       - run: npm run build
       - name: Name this release
         id: release
