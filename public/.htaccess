@@ -1,0 +1,56 @@
+# Photo Chihab: static site. Deployed by GitHub Actions, edit public/.htaccess in the repository.
+Options -Indexes -MultiViews
+DirectoryIndex index.html
+DirectorySlash Off
+ErrorDocument 404 /404.html
+AddDefaultCharset utf-8
+AddType image/webp .webp
+
+<FilesMatch "^\.ht">
+Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# HTTPS, except for the checks that renew the certificate.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP_HOST} ^photo-chihab\.ashrafchihab\.com$ [NC]
+RewriteCond %{THE_REQUEST} !\s/\.well-known/
+RewriteRule ^ https://photo-chihab.ashrafchihab.com%{REQUEST_URI} [R=301,L]
+
+# One address per page: /services, never /services.html or /services/
+RewriteCond %{THE_REQUEST} \s/index\.html[\s?]
+RewriteRule ^index\.html$ / [R=301,L]
+RewriteCond %{THE_REQUEST} \s/[^\s?]+\.html[\s?]
+RewriteRule ^(.+)\.html$ /$1 [R=301,L]
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^(.+)/$ /$1 [R=301,L]
+
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^([^.]+[^./])$ /$1.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+
+# Pages and their navigation data: always checked, so a new version shows at once.
+<FilesMatch "\.(html|txt|xml)$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+# Code, styles and fonts: the file name changes with the content, one year.
+<FilesMatch "\.(js|css|woff2)$">
+Header set Cache-Control "public, max-age=31536000, immutable"
+</FilesMatch>
+# Photos, logos and icons keep their name when they change: one week.
+<FilesMatch "\.(webp|jpe?g|png|svg|ico)$">
+Header set Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
+</FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/css text/plain text/javascript application/javascript application/json application/xml image/svg+xml
+</IfModule>

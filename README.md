@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Photo Chihab
 
-## Getting Started
+Website of Photo Chihab, a photography studio in Casablanca. Live at <https://photo-chihab.ashrafchihab.com>.
 
-First, run the development server:
+Next.js 16 (App Router), React 19, Tailwind CSS 4, TypeScript. The build produces plain files (`out/`): no Node process runs on the hosting.
+
+## Work on the site
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # site in out/, photos resized to WebP
+npm run preview    # serves out/ with Apache and the real .htaccess, http://localhost:3110
+npm run lint
+npm run typecheck
+npx playwright install chromium   # once, before the first test
+npm test           # tests out/ on desktop and mobile, so build first
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`npm run preview` and `npm test` need Apache: it comes with macOS; on Ubuntu, `apt install apache2`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Where things are
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| What | Where |
+|---|---|
+| Name, phone, e-mail, services, FAQ, packages | `src/lib/constants.ts` |
+| Pages | `src/app/*/page.tsx` |
+| Logo, page-change lens, scroll animations | `src/components/ui/` and `src/app/globals.css` |
+| Photos | `public/images/` (JPEG, 1920 px wide is enough) |
+| Redirects, cache, security headers | `public/.htaccess` |
 
-## Learn More
+Put a photo in `public/images/` and use it with `next/image`. The build creates the smaller versions. When you replace a photo, give it a new file name: browsers keep the old one for a week.
 
-To learn more about Next.js, take a look at the following resources:
+Every animation has a fallback for visitors who ask their device for less motion.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Publishing
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Push to `main`. `.github/workflows/deploy.yml` does the rest:
 
-## Deploy on Vercel
+1. Lint, types, build and tests. If one fails, production is not touched.
+2. The tested files are uploaded beside the website, then put online.
+3. The live site is tested on desktop and mobile.
+4. If that fails, the previous version comes back and the run is marked as failed.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Deployments run one at a time. On the hosting, `scripts/deploy-remote.sh` only replaces or removes files that an earlier release put there. The last releases are kept in `~/photo-chihab-releases`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+To undo a version that passed its checks: `git revert <commit>`, then push.
+
+### Hosting access
+
+Stored in GitHub, Settings → Environments → `production`, never in this repository:
+`N0C_SSH_KEY`, `N0C_KNOWN_HOSTS`, `N0C_SSH_HOST`, `N0C_SSH_PORT`, `N0C_SSH_USER`, `N0C_DOCROOT` (full path of the subdomain's folder).
+
+Deployment is on when the repository variable `DEPLOY_ENABLED` is `true`.

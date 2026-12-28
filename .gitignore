@@ -12,9 +12,15 @@
 
 # testing
 /coverage
+/test-results
+/playwright-report
+
+# local tools
+.claude/
+.qodo/
 
 # next.js
-/.next/
+.next/
 /out/
 
 # production

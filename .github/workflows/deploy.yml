@@ -1,0 +1,116 @@
+# Every push to main: checks, build, tests, deploy to N0C, live check, automatic rollback.
+# Pull requests only run the checks. The hosting access is in the "production" environment secrets.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# One run at a time on main, never interrupted: two deployments cannot overlap.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'production' || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+  SITE_URL: https://photo-chihab.ashrafchihab.com
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      release: ${{ steps.release.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: bash tests/deploy-remote.test.sh
+      - run: npm run build
+      - name: Name this release
+        id: release
+        run: |
+          name="${{ github.run_id }}-${{ github.run_attempt }}-${GITHUB_SHA::7}"
+          echo "$name" > out/version.txt
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      # One archive: the exact files that were tested, .htaccess included.
+      - run: tar -czf site.tgz -C out .
+      - uses: actions/upload-artifact@v7
+        with: { name: site, path: site.tgz, retention-days: 7 }
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: test-report, path: playwright-report, retention-days: 7, if-no-files-found: ignore }
+
+  deploy:
+    needs: checks
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://photo-chihab.ashrafchihab.com
+    env:
+      RELEASE: ${{ needs.checks.outputs.release }}
+      DOCROOT: ${{ secrets.N0C_DOCROOT }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      # Everything the live check needs is ready before production is touched.
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v8
+        with: { name: site }
+      - name: Domain and HTTPS certificate are valid
+        run: curl -sS -o /dev/null --retry 3 --max-time 20 "$SITE_URL/"
+      - name: Prepare SSH
+        env:
+          KEY: ${{ secrets.N0C_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.N0C_KNOWN_HOSTS }}
+          HOST: ${{ secrets.N0C_SSH_HOST }}
+          PORT: ${{ secrets.N0C_SSH_PORT }}
+          LOGIN: ${{ secrets.N0C_SSH_USER }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/n0c
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host n0c\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/n0c\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n  ConnectTimeout 20\n  ServerAliveInterval 15\n' "$HOST" "$PORT" "$LOGIN" > ~/.ssh/config
+      - name: Upload the release beside the website
+        run: |
+          dir="photo-chihab-releases/$RELEASE"
+          ssh n0c "mkdir -p '$dir' && chmod 700 photo-chihab-releases && tar -xzf - -C '$dir'" < site.tgz
+      - name: Put the release online
+        id: activate
+        run: ssh n0c "bash -s -- '$DOCROOT' activate '$RELEASE'" < scripts/deploy-remote.sh
+      - name: The live site serves this release
+        run: |
+          for i in 1 2 3 4 5 6; do
+            live="$(curl -sS --max-time 20 "$SITE_URL/version.txt?$RELEASE-$i" || true)"
+            [ "$live" = "$RELEASE" ] && exit 0
+            sleep 5
+          done
+          echo "::error::The live site does not serve $RELEASE"
+          exit 1
+      - name: Check the live site, desktop and mobile
+        run: npm test
+        env:
+          BASE_URL: ${{ env.SITE_URL }}
+      - name: Roll back
+        if: (failure() || cancelled()) && steps.activate.outcome != 'skipped'
+        run: |
+          ssh n0c "bash -s -- '$DOCROOT' rollback '$RELEASE'" < scripts/deploy-remote.sh
+          echo "::error::The new version failed its live check. The previous version is back online."
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: live-test-report, path: playwright-report, retention-days: 7, if-no-files-found: ignore }

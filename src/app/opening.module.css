@@ -1,0 +1,9 @@
+/* Opening shared by services, pricing and about: H1 on brume, one intro line. */
+.page{--h1:clamp(42px,5.4vw,84px)}
+.head{text-align:center;padding-top:clamp(48px,7vw,112px);padding-bottom:clamp(40px,5vw,72px)}
+.head p{margin:20px auto 0;color:var(--doux);max-width:52ch;font-size:clamp(18px,1.4vw,22px);line-height:1.45}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px}
+.lines{margin-block:28px 32px;border-top:1px solid var(--trait)}
+.lines li{padding-block:10px;border-bottom:1px solid var(--trait)}
+@media(min-width:768px){.two{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}}
+@media(max-width:767px){.grid{display:block}}
