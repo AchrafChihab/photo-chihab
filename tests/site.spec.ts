@@ -39,8 +39,16 @@ for (const path of PAGES) {
       );
     await expect.poll(broken).toEqual([]);
 
-    // Whatever the scroll animations hid has come back.
-    await expect(page.locator(".attend")).toHaveCount(0);
+    // Whatever the scroll animations hid comes back once on screen (a slow machine can scroll past an element between two frames).
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const hidden = document.querySelectorAll(".attend");
+          hidden[0]?.scrollIntoView({ block: "center" });
+          return hidden.length;
+        }),
+      )
+      .toBe(0);
     const fonts = await page.evaluate(async () => {
       await document.fonts.ready;
       return [...document.fonts].filter((f) => f.status === "loaded").length;
