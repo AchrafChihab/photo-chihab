@@ -19,7 +19,10 @@ state() { cat "$BASE/$1" 2>/dev/null || true; }
 only_in() {
   if [[ -z "$2" ]]; then files "$BASE/$1"; return; fi
   # Code of the old release stays a while, for visitors with a page open.
-  LC_ALL=C comm -23 <(files "$BASE/$1") <(files "$BASE/$2") | { grep -v '^\./_next/static/' || true; }
+  # Plain files, not <(...): the hosting's restricted shell has no /dev/fd.
+  files "$BASE/$1" > "$BASE/.old"
+  files "$BASE/$2" > "$BASE/.new"
+  LC_ALL=C comm -23 "$BASE/.old" "$BASE/.new" | { grep -v '^\./_next/static/' || true; }
 }
 
 # publish <new release or ""> <release it replaces or "">
