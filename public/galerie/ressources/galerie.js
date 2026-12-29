@@ -9,6 +9,19 @@ async function send(url, data) {
   return json;
 }
 
+/* The lens closes while logging in, logging out or going back to the site. The next page opens it. */
+const lens = $(".obturateur");
+const leave = (e, go) => {
+  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  e.preventDefault();
+  if (lens.dataset.phase === "closing") return;
+  lens.dataset.phase = "closing";
+  setTimeout(go, 400);
+};
+for (const form of $$(".entree form, form[action$='/quitter']")) form.addEventListener("submit", (e) => leave(e, () => form.submit()));
+for (const link of $$("a[href='/']:not([target])")) link.addEventListener("click", (e) => leave(e, () => (location.href = link.href)));
+addEventListener("pageshow", (e) => e.persisted && delete lens.dataset.phase);
+
 /* Show or hide a password */
 for (const input of $$("[data-oeil]")) {
   const box = document.createElement("div");
@@ -38,6 +51,27 @@ for (const button of $$("[data-copie]")) {
       button.textContent = "Sélectionné, copiez-le";
     }
     setTimeout(() => (button.textContent = label), 2000);
+  });
+}
+
+/* Filters and search: an item shows when both agree */
+const refresh = (list) => {
+  const chosen = $(`.filtres[data-liste="${list}"] [aria-pressed=true]`)?.value ?? "*";
+  const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const words = plain($(`[type=search][data-liste="${list}"]`)?.value ?? "").trim();
+  const items = $$(list);
+  for (const item of items) item.hidden = !item.matches(chosen) || !plain(item.textContent).includes(words);
+  const nothing = $(`[data-rien="${list}"]`);
+  if (nothing) nothing.hidden = items.some((item) => !item.hidden);
+};
+for (const box of $$(".filtres, [type=search][data-liste]")) {
+  box.hidden = false;
+  box.addEventListener("input", () => refresh(box.dataset.liste));
+  box.addEventListener("click", (e) => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    for (const other of $$("button", box)) other.setAttribute("aria-pressed", other === button);
+    refresh(box.dataset.liste);
   });
 }
 
@@ -96,8 +130,14 @@ if (favourites) {
     video.removeAttribute("src");
     video.load();
   };
+  // Before and after follow the filter.
+  const beside = (step) => {
+    const seen = items.filter((li) => !li.hidden);
+    return items.indexOf(seen[(seen.indexOf(items[current]) + step + seen.length) % seen.length]);
+  };
   function show(index) {
-    current = (index + items.length) % items.length;
+    current = index;
+    const seen = items.filter((li) => !li.hidden);
     const link = $(".voir", items[current]);
     const small = $("img", link);
     const film = "video" in link.dataset;
@@ -116,10 +156,10 @@ if (favourites) {
       image.alt = small.alt;
     }
     $(".charger", view).href = $(".charger", items[current]).href;
-    $("figcaption", view).textContent = `${small.alt.replace(/^(Photo|Vidéo) /, "")}, ${current + 1} sur ${items.length}`;
+    $("figcaption", view).textContent = `${small.alt.replace(/^(Photo|Vidéo) /, "")}, ${seen.indexOf(items[current]) + 1} sur ${seen.length}`;
     viewHeart.setAttribute("aria-pressed", isOn($(".coeur", items[current])));
     // The next one is ready before it is asked for.
-    const next = $(".voir", items[(current + 1) % items.length]);
+    const next = $(".voir", items[beside(1)]);
     if (!("video" in next.dataset)) new Image().src = next.href;
   }
   image.addEventListener("load", () => image.classList.remove("charge"));
@@ -140,14 +180,14 @@ if (favourites) {
     }
   });
   viewHeart.addEventListener("click", () => toggle($(".coeur", items[current])));
-  $(".avant", view).addEventListener("click", () => show(current - 1));
-  $(".apres", view).addEventListener("click", () => show(current + 1));
+  $(".avant", view).addEventListener("click", () => show(beside(-1)));
+  $(".apres", view).addEventListener("click", () => show(beside(1)));
   $(".fermer", view).addEventListener("click", () => view.close());
   view.addEventListener("keydown", (e) => {
     // In a video the arrows move through the film.
     if (e.target === video) return;
-    if (e.key === "ArrowLeft") show(current - 1);
-    if (e.key === "ArrowRight") show(current + 1);
+    if (e.key === "ArrowLeft") show(beside(-1));
+    if (e.key === "ArrowRight") show(beside(1));
   });
   view.addEventListener("close", () => {
     document.documentElement.style.overflow = "";
@@ -213,6 +253,22 @@ async function sendVideo(file, url, csrf, progress) {
 }
 
 const form = $("#envoi");
+if (form) {
+  // Choosing or dropping files is enough to start.
+  const input = $("[type=file]", form);
+  const zone = $(".depot", form);
+  form.classList.add("direct");
+  input.addEventListener("change", () => input.files.length && form.requestSubmit());
+  for (const name of ["dragover", "dragleave", "drop"]) {
+    zone.addEventListener(name, (e) => {
+      e.preventDefault();
+      zone.classList.toggle("dessus", name === "dragover" && !input.disabled);
+      if (name !== "drop" || input.disabled || !e.dataTransfer.files.length) return;
+      input.files = e.dataTransfer.files;
+      form.requestSubmit();
+    });
+  }
+}
 form?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const input = $("[type=file]", form);
@@ -264,6 +320,8 @@ form?.addEventListener("submit", async (e) => {
   }
   status.textContent = `${sent} sur ${files.length} envoyés. Ceux-ci ne sont pas passés :`;
   button.disabled = input.disabled = false;
+  // So that the same files can be chosen again.
+  input.value = "";
   const link = $("a", box);
   link.href = location.pathname;
   link.hidden = !sent;

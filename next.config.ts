@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   // Not in development, where export mode turns every unknown address into an error page.
   output: dev ? undefined : "export",
   // The galleries need the hosting's PHP: in development their link opens the live ones.
-  ...(dev && { redirects: async () => [{ source: "/galerie", destination: "https://photo-chihab.ashrafchihab.com/galerie", permanent: false }] }),
+  ...(dev && { redirects: async () => [{ source: "/galerie/:path*", destination: "https://photo-chihab.ashrafchihab.com/galerie/:path*", permanent: false }] }),
   // Three root layouts (one per language), so the 404 page is a document of its own.
   experimental: { globalNotFound: true },
   images: {

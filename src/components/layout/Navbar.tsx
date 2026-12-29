@@ -81,7 +81,13 @@ export default function Navbar({ lang, t, book, lost }: NavbarProps) {
                 ))}
               </ul>
             </li>
-            <li style={{ "--i": PAGES.length + 1 } as CSSProperties}>
+            <li className="acces" style={{ "--i": PAGES.length + 1 } as CSSProperties}>
+              {/* A PHP program, not pages of this site: plain links. */}
+              {([["/galerie", t.clients], ["/galerie/admin", t.admin]] as const).map(([url, [long, short]]) => (
+                <a key={url} className="btn line" href={url} aria-label={long} data-plein=""><span className="long">{long}</span><span className="court">{short}</span></a>
+              ))}
+            </li>
+            <li style={{ "--i": PAGES.length + 2 } as CSSProperties}>
               <Link className="btn" href={href(lang, "/contact")} onClick={() => setOpen(false)}>{book}</Link>
             </li>
           </ul>

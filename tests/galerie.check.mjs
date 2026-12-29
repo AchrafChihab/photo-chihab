@@ -125,12 +125,25 @@ step("forms without the right token are refused", async () => {
   assert.doesNotMatch((await owner.open("/galerie/admin")).text, /Non<\/b>/);
 });
 
+step("a login page left open too long asks again instead of blocking", async () => {
+  for (const [path, right] of [["/galerie", "x"], ["/galerie/admin", PASS]]) {
+    const late = visitor();
+    const refused = await late.post(path, { csrf: "0".repeat(64), identifiant: 'salma"><b>', mot_de_passe: right });
+    assert.equal(refused.status, 403);
+    assert.match(refused.text, /La page avait expiré.*autorisez les cookies/s);
+    assert.ok(!refused.text.includes('"><b>') && !refused.text.includes("Se déconnecter"), "nobody is let in");
+    const csrf = refused.text.match(/name="csrf" value="(\w+)"/)[1];
+    assert.equal((await late.post(path, { csrf, identifiant: "inconnue", mot_de_passe: right })).status, path === "/galerie" ? 401 : 303, "the page shown works");
+  }
+  resetAttempts();
+});
+
 step("the owner creates galleries", async () => {
   for (const [g, titre, mot_de_passe] of [[a, "Été à Fès <b>& Salma</b>", ""], [b, "Baptême", "autre-passe"]]) {
     await owner.open("/galerie/admin");
     g.admin = (await owner.post("/galerie/admin/creer", { titre, mot_de_passe })).to;
     const page = (await owner.open(g.admin)).text;
-    g.path = page.match(/\/galerie\/([a-z0-9-]+)<\/dd>/)[0].replace("</dd>", "");
+    g.path = `/galerie/${page.match(/id="login">([^<]+)/)[1]}`;
     g.pass = page.match(/id="passe">([^<]+)/)[1];
     assert.ok(!page.includes("<b>&"), "title escaped");
   }
@@ -143,7 +156,7 @@ step("logins: chosen or made from the name, never twice, never a reserved word",
   const create = async (data) => {
     await owner.open("/galerie/admin");
     const { to } = await owner.post("/galerie/admin/creer", { mot_de_passe: "", ...data });
-    if (to === "/galerie/admin") return null;
+    if (to === "/galerie/admin/nouveau") return null;
     const login = (await owner.open(to)).text.match(/id="login">([^<]+)/)[1];
     await owner.post(`${to}/supprimer`);
     return login;
@@ -202,6 +215,17 @@ step("a client needs the right password, and learns nothing from the refusal", a
   assert.equal((await client.open(`${a.path}/photo/${a.photos[0]}/petite`)).status, 200);
 });
 
+step("the lens: whole on a login page, opening once inside, then out of the way", async () => {
+  const phase = (r) => r.text.match(/class="obturateur"(?: data-phase="(\w+)")?/)[1];
+  const guest = visitor();
+  assert.equal(phase(await guest.open("/galerie")), "intro");
+  assert.equal(phase(await enter(guest, b.path, "faux")), "opening", "the error is not kept waiting");
+  assert.equal((await enter(guest, b.path, b.pass)).to, b.path);
+  assert.equal(phase(await guest.open(b.path)), "opening");
+  assert.equal(phase(await guest.open(b.path)), undefined);
+  assert.match((await guest.open(b.path)).text, /Site créé par <svg[^>]+aria-label="Ashraf Chihab"/);
+});
+
 step("a client stays in their own gallery", async () => {
   for (const path of [
     `${b.path}/photo/${b.photos[0]}/grande`,
@@ -224,8 +248,31 @@ step("a client stays in their own gallery", async () => {
   assert.doesNotMatch((await client.open("/galerie/ressources/")).text, /OFL|Index of/);
   assert.equal((await client.post(`${b.path}/favori`, { photo: `${b.photos[0]}:1` }, json)).status, 401);
   assert.equal((await client.post(`${a.path}/favori`, { photo: `${b.photos[0]}:1` }, json)).status, 404);
-  for (const path of ["/creer", "/1/photo", "/1/video", "/1/supprimer", "/1/mot-de-passe"]) assert.equal((await client.post(`/galerie/admin${path}`, { titre: "x" }, json)).status, 401, path);
+  for (const path of ["/creer", "/1/photo", "/1/video", "/1/supprimer", "/1/mot-de-passe", "/1/renommer", "/1/couverture"]) assert.equal((await client.post(`/galerie/admin${path}`, { titre: "x" }, json)).status, 401, path);
   assert.match((await client.open(b.path)).text, /Mot de passe/);
+});
+
+step("the owner previews a gallery, renames it and chooses its cover", async () => {
+  const preview = await owner.open(b.path);
+  assert.match(preview.text, /Aperçu/);
+  assert.doesNotMatch(preview.text, /Mot de passe/);
+  assert.equal((await owner.post(`${b.path}/favori`, { photo: `${b.photos[0]}:1` }, json)).status, 401, "looking is not choosing");
+
+  await owner.open(a.admin);
+  await owner.post(`${a.admin}/renommer`, { titre: "Salma <i>& Yassine</i>" });
+  const page = (await owner.open(a.admin)).text;
+  assert.ok(page.includes("Salma &lt;i&gt;&amp; Yassine&lt;/i&gt;") && !page.includes("<i>&"));
+  assert.ok(page.includes(`id="login">${a.path.split("/").pop()}<`), "same login");
+  await owner.post(`${a.admin}/renommer`, { titre: "  " });
+  assert.ok((await owner.open(a.admin)).text.includes("Salma &lt;i&gt;"), "an empty name changes nothing");
+
+  const cover = () => php(`echo json_encode((new PDO('sqlite:' . $argv[1] . '/galeries.sqlite'))->query("SELECT cover FROM galleries WHERE slug = '" . $argv[2] . "'")->fetchColumn());`, priv, a.path.split("/").pop()).toString();
+  await owner.post(`${a.admin}/couverture`, { photo: a.photos[0] });
+  assert.equal(cover(), String(a.photos[0]));
+  assert.equal((await client.open(a.path)).status, 200);
+  await owner.post(`${a.admin}/couverture`, { photo: b.photos[0] });
+  assert.equal(cover(), "null", "never a photo of another gallery");
+  await owner.post(`${a.admin}/couverture`, { photo: a.photos[0] });
 });
 
 step("favourites, note and selection reach the owner", async () => {
@@ -348,6 +395,8 @@ step("deleting removes the photo, the files and the access", async () => {
   await owner.post(`${a.admin}/supprimer-photo`, { photo: a.photos[0] });
   assert.equal(readdirSync(join(priv, "photos", id)).length, 6);
   assert.equal((await client.open(`${a.path}/photo/${a.photos[0]}/petite`)).status, 404);
+  assert.equal((await client.open(a.path)).status, 200, "the cover is gone, the gallery still opens");
+  assert.equal((await owner.open("/galerie/admin")).status, 200);
   assert.equal((await owner.post(`${a.admin}/supprimer`)).to, "/galerie/admin");
   assert.ok(!existsSync(join(priv, "photos", id)));
   assert.match((await client.open(a.path)).text, /Mot de passe/);
@@ -373,6 +422,16 @@ step("too many wrong passwords: even the right one waits", async () => {
   assert.equal((await enter(other, "/galerie/inconnue", "x")).status, 429);
   resetAttempts();
   assert.equal((await enter(other, b.path, b.pass)).status, 303);
+});
+
+step("a database from before covers is upgraded with everything in it, by many visitors at once", async () => {
+  const read = () => php(`$d = new PDO('sqlite:' . $argv[1] . '/galeries.sqlite'); echo json_encode([$d->query('SELECT id, slug, title, password, version, note FROM galleries')->fetchAll(PDO::FETCH_NUM), $d->query('SELECT id, name, favourite, bytes, crc FROM photos')->fetchAll(PDO::FETCH_NUM)]);`, priv).toString();
+  const before = read();
+  php(`(new PDO('sqlite:' . $argv[1] . '/galeries.sqlite'))->exec('ALTER TABLE galleries DROP COLUMN cover; PRAGMA user_version = 2');`, priv);
+  const answers = await Promise.all(Array.from({ length: 12 }, () => owner.open("/galerie/admin")));
+  assert.ok(answers.every((r) => r.status === 200 && r.text.includes("Baptême")));
+  assert.equal(read(), before);
+  assert.equal(php(`echo (new PDO('sqlite:' . $argv[1] . '/galeries.sqlite'))->query('PRAGMA user_version')->fetchColumn();`, priv).toString(), "3");
 });
 
 step("a private folder inside the website is refused", async () => {

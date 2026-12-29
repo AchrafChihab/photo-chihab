@@ -17,7 +17,7 @@ const BLADE_EDGE = "M0 0L0.1 0.06C-0.85 1.82 -3.22 6.22 -5.64 10.6C-8.05 14.98 -
 type Phase = "intro" | "closing" | "opening";
 
 /**
- * Closes a lens over the screen when an internal link is clicked, then opens it on the new page. data-plein: a link that leaves for another document (language, client galleries).
+ * Closes a lens over the screen when an internal link is clicked, then opens it on the new page. data-plein: a link that leaves for another document (language, client galleries), which opens its own lens.
  * On arrival it is already closed: the logo draws itself, then the lens opens. That part is CSS only, so it never waits for JS.
  */
 export default function PageLens() {
@@ -32,7 +32,7 @@ export default function PageLens() {
     const onClick = (e: MouseEvent) => {
       const link = (e.target as Element).closest?.<HTMLAnchorElement>("a[href]");
       if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if ((link.target && link.target !== "_self") || link.hasAttribute("download") || link.dataset.plein !== undefined) return;
+      if ((link.target && link.target !== "_self") || link.hasAttribute("download")) return;
       const url = new URL(link.href);
       if (url.origin !== location.origin || url.pathname === location.pathname) return;
       if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
@@ -42,13 +42,22 @@ export default function PageLens() {
       busy.current = true;
       setPhase("closing");
       timer.current = window.setTimeout(() => {
-        router.push(url.pathname + url.search + url.hash);
+        if (link.dataset.plein !== undefined) location.assign(url);
+        else router.push(url.pathname + url.search + url.hash);
         timer.current = window.setTimeout(() => setPhase("opening"), MAX_WAIT_MS);
       }, CLOSE_MS);
     };
+    // Back from another document: the browser may show this page as it was left, closed.
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      clearTimeout(timer.current);
+      setPhase((p) => p && "opening");
+    };
     document.addEventListener("click", onClick, true);
+    addEventListener("pageshow", onShow);
     return () => {
       document.removeEventListener("click", onClick, true);
+      removeEventListener("pageshow", onShow);
       clearTimeout(timer.current);
     };
   }, [router]);

@@ -11,6 +11,7 @@ function log_in_admin(): void
     session_regenerate_id(true);
     $_SESSION['admin'] = setting('admin_version');
     $_SESSION['seen'] = time();
+    $_SESSION['ouvre'] = true;
 }
 
 function admin(array $path, bool $post): never
@@ -33,12 +34,15 @@ function admin(array $path, bool $post): never
     $action = $gallery ? array_slice($path, 1) : $path;
     match (true) {
         !$post && $path === [] => page('Espace studio', view_admin(gallery_list()), 'admin'),
+        !$post && $path === ['nouveau'] => page('Nouveau client', view_new_client(), 'admin'),
         !$post && $gallery && $action === [] => page($gallery['title'], view_admin_gallery($gallery, photos_of($gallery), $_SESSION['passwords'][$gallery['id']] ?? null), 'admin'),
         $post && $path === ['creer'] => create_gallery(),
         $post && $path === ['quitter'] => log_out(),
         $post && $gallery && $action === ['photo'] => upload($gallery, $back),
         $post && $gallery && $action === ['video'] => upload_video($gallery),
         $post && $gallery && $action === ['mot-de-passe'] => change_password($gallery, $back),
+        $post && $gallery && $action === ['renommer'] => rename_gallery($gallery, $back),
+        $post && $gallery && $action === ['couverture'] => set_cover($gallery, $back),
         $post && $gallery && $action === ['supprimer-photo'] => delete_photo($gallery, $back),
         $post && $gallery && $action === ['supprimer'] => delete_gallery($gallery),
         default => stop(404, 'Cette page n’existe pas.'),
@@ -117,23 +121,41 @@ function client_password(string $back): string
 
 function gallery_list(): array
 {
-    return run('SELECT g.*, COUNT(p.id) AS photos, COALESCE(SUM(p.favourite), 0) AS favourites, MIN(p.id) AS cover
+    return run('SELECT g.*, COUNT(p.id) AS photos, COALESCE(SUM(p.favourite), 0) AS favourites, COALESCE(SUM(p.bytes), 0) AS bytes,
+        COALESCE(MAX(CASE WHEN p.id = g.cover THEN p.id END), MIN(p.id)) AS picture
         FROM galleries g LEFT JOIN photos p ON p.gallery = g.id GROUP BY g.id ORDER BY g.id DESC')->fetchAll();
+}
+
+function posted_title(string $back): string
+{
+    $title = mb_substr(str_replace("\n", ' ', posted('titre')), 0, 80);
+    return $title !== '' ? $title : redirect($back, 'Écrivez le nom du client.', true);
+}
+
+/** The address and the login stay the same: the client already has them. */
+function rename_gallery(array $gallery, string $back): never
+{
+    run('UPDATE galleries SET title = ? WHERE id = ?', [posted_title($back), $gallery['id']]);
+    redirect($back, 'Le nom est changé.');
+}
+
+function set_cover(array $gallery, string $back): never
+{
+    run('UPDATE galleries SET cover = (SELECT id FROM photos WHERE id = ? AND gallery = ?) WHERE id = ?', [(int) posted('photo'), $gallery['id'], $gallery['id']]);
+    redirect($back, 'La photo de couverture est changée.');
 }
 
 function create_gallery(): never
 {
-    $title = mb_substr(str_replace("\n", ' ', posted('titre')), 0, 80);
-    if ($title === '') {
-        redirect('/galerie/admin', 'Écrivez le nom du client.', true);
-    }
+    $form = '/galerie/admin/nouveau';
+    $title = posted_title($form);
     $wanted = plain_name(posted('identifiant'));
-    $password = client_password('/galerie/admin');
+    $password = client_password($form);
     $slug = $base = $wanted ?: (plain_name($title) ?: 'client');
     // These words already mean something in the addresses.
     $free = fn (string $name) => !in_array($name, ['admin', 'quitter', 'lib', 'ressources', 'index'], true) && !find_gallery($name);
     if ($wanted && !$free($wanted)) {
-        redirect('/galerie/admin', "L’identifiant « $wanted » est déjà pris. Choisissez-en un autre.", true);
+        redirect($form, "L’identifiant « $wanted » est déjà pris. Choisissez-en un autre.", true);
     }
     for ($i = 2; !$free($slug); $i++) {
         $slug = "$base-$i";

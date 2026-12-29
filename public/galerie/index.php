@@ -27,7 +27,7 @@ if (count($path) === 2 && $path[1] === 'tout.zip' && !$post) {
 }
 open_session();
 if ($post) {
-    check_csrf();
+    check_csrf($path);
 }
 match (true) {
     $path === [] => home($post),

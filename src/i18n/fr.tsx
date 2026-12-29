@@ -53,6 +53,9 @@ export const fr = {
     label: "Navigation principale",
     menu: "Menu",
     languages: "Langue",
+    // Full label, and the short one for narrow computers.
+    clients: ["Espace client", "Client"],
+    admin: ["Espace admin", "Admin"],
     services: "Services",
     portfolio: "Portfolio",
     pricing: "Formules",
@@ -63,7 +66,6 @@ export const fr = {
   footer: {
     line: <>Photographes à Casablanca<br />depuis plus de trente ans.</>,
     credit: "Site créé par",
-    clients: "Espace client",
   },
 
   whatsapp: {

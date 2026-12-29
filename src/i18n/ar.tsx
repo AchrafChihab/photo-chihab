@@ -50,6 +50,9 @@ export const ar: Dict = {
     label: "القائمة الرئيسية",
     menu: "القائمة",
     languages: "اللغة",
+    // Full label, and the short one for narrow computers.
+    clients: ["فضاء الزبناء", "الزبناء"],
+    admin: ["فضاء الإدارة", "الإدارة"],
     services: "خدماتنا",
     portfolio: "أعمالنا",
     pricing: "الباقات",
@@ -60,7 +63,6 @@ export const ar: Dict = {
   footer: {
     line: <>مصورون في الدار البيضاء<br />منذ أكثر من ثلاثين سنة.</>,
     credit: "تصميم الموقع:",
-    clients: "فضاء الزبناء",
   },
 
   whatsapp: {

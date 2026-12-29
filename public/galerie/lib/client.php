@@ -30,6 +30,7 @@ function home(bool $post): never
     if ($right === true) {
         session_regenerate_id(true);
         $_SESSION['galleries'][$gallery['id']] = $gallery['version'];
+        $_SESSION['ouvre'] = true;
         redirect("/galerie/$slug");
     }
     // The same words whether the login exists or not.
@@ -51,6 +52,9 @@ function gallery(string $slug): never
     if ($gallery && is_client($gallery)) {
         page($gallery['title'], view_gallery($gallery, photos_of($gallery)), 'client');
     }
+    if ($gallery && is_admin()) {
+        page($gallery['title'], view_gallery($gallery, photos_of($gallery), true));
+    }
     page('Espace client', view_login($slug));
 }
 
@@ -60,6 +64,19 @@ function photos_of(array $gallery): array
     // IMG_2 comes before IMG_10.
     usort($photos, fn ($a, $b) => strnatcasecmp($a['name'], $b['name']));
     return $photos;
+}
+
+/** The owner's choice, otherwise the first wide photo, which fills the top of the page best. */
+function cover_of(array $gallery, array $photos): ?array
+{
+    $wide = null;
+    foreach ($photos as $p) {
+        if ($p['id'] === $gallery['cover']) {
+            return $p;
+        }
+        $wide ??= $p['type'] === '' && $p['width'] > $p['height'] ? $p : null;
+    }
+    return $wide ?? $photos[0] ?? null;
 }
 
 function client_gallery(string $slug): array

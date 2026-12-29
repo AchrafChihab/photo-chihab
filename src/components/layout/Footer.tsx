@@ -28,7 +28,7 @@ export default function Footer({ lang }: { lang: Lang }) {
             <li><a href={SITE.social.facebook} target="_blank" rel="noopener noreferrer">Facebook</a></li>
             {/* A PHP program, not a page of this site: a plain link. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <li><a href="/galerie" data-plein="">{t.footer.clients}</a></li>
+            <li><a href="/galerie" data-plein="">{t.nav.clients[0]}</a></li>
           </ul>
         </div>
         <div className="bas">

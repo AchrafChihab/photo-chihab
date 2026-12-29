@@ -75,6 +75,14 @@ function db(): PDO
         }
         $db->exec('COMMIT');
     }
+    if ($db->query('PRAGMA user_version')->fetchColumn() < 3) {
+        $db->exec('BEGIN IMMEDIATE');
+        if ($db->query('PRAGMA user_version')->fetchColumn() < 3) {
+            // The photo chosen by the owner to open the gallery. It may have been deleted since.
+            $db->exec('ALTER TABLE galleries ADD COLUMN cover INTEGER; PRAGMA user_version = 3');
+        }
+        $db->exec('COMMIT');
+    }
     return $db;
 }
 
@@ -140,12 +148,17 @@ function open_session(bool $read_only = false): void
     }
 }
 
-function check_csrf(): void
+function check_csrf(array $path): void
 {
     if (!$_POST && !$_FILES && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
         stop(413, 'Ce fichier est trop lourd.');
     }
     if (!hash_equals($_SESSION['csrf'], posted('csrf'))) {
+        // On a login page, the same page again with a new token: nobody is let in, and nobody is stuck.
+        $again = 'La page avait expiré. Entrez à nouveau votre mot de passe.' . (isset($_COOKIE['galerie']) ? '' : ' Si ce message revient, autorisez les cookies dans votre navigateur.');
+        http_response_code(403);
+        $path === [] && page('Espace client', view_login(posted('identifiant'), $again));
+        $path === ['admin'] && !is_admin() && page('Espace studio', view_password('Espace studio', 'Réservé au photographe.', '/galerie/admin', $again));
         stop(403, 'Cette page est restée ouverte trop longtemps. Rechargez-la, puis recommencez.');
     }
 }

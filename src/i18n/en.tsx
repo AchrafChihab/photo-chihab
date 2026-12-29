@@ -50,6 +50,9 @@ export const en: Dict = {
     label: "Main navigation",
     menu: "Menu",
     languages: "Language",
+    // Full label, and the short one for narrow computers.
+    clients: ["Client area", "Client"],
+    admin: ["Admin area", "Admin"],
     services: "Services",
     portfolio: "Portfolio",
     pricing: "Packages",
@@ -60,7 +63,6 @@ export const en: Dict = {
   footer: {
     line: <>Photographers in Casablanca<br />for more than thirty years.</>,
     credit: "Website by",
-    clients: "Client area",
   },
 
   whatsapp: {

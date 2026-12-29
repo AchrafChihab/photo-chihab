@@ -182,7 +182,7 @@ test("mobile menu: a short panel, closed by touching the page", async ({ page, i
   const nav = page.locator("#nav");
   await page.locator(".menu").click();
   await expect(nav.getByRole("link", { name: "Portfolio" })).toBeInViewport({ ratio: 1 });
-  await expect(nav.locator(".btn")).toBeInViewport({ ratio: 1 });
+  for (const button of await nav.locator(".btn").all()) await expect(button).toBeInViewport({ ratio: 1 });
   // Clicks for real: fails if the dimmed layer covers the menu.
   await nav.getByRole("link", { name: "Services" }).click({ trial: true });
   const height = page.viewportSize()!.height;
@@ -193,6 +193,39 @@ test("mobile menu: a short panel, closed by touching the page", async ({ page, i
   await page.mouse.click(100, height - 60);
   await expect(nav).toBeHidden();
   await expect(page).toHaveURL(/\/services$/);
+});
+
+test("menu: client area and admin area, one click away, on every width", async ({ page, isMobile }) => {
+  for (const [path, width] of [["/", 1024], ["/en", 1024], ["/ar", 1024], ["/", 1440], ["/ar", 1440]] as const) {
+    if (!isMobile) await page.setViewportSize({ width, height: 800 });
+    await page.goto(path);
+    await lensGone(page);
+    if (isMobile) await page.locator(".menu").click();
+    const nav = page.locator("#nav");
+    for (const url of ["/galerie", "/galerie/admin"]) await expect(nav.locator(`a[href="${url}"]`)).toBeInViewport({ ratio: 1 });
+    if (isMobile) continue;
+    // Nothing touches the logo, which stands in the middle.
+    const hits = await page.evaluate(() => {
+      const logo = document.querySelector(".top .logo")!.getBoundingClientRect();
+      return [...document.querySelectorAll("#nav a")].map((a) => a.getBoundingClientRect()).filter((a) => a.width && a.left < logo.right + 8 && a.right > logo.left - 8).length;
+    });
+    expect(hits, `${path} ${width}`).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+});
+
+test("the lens also closes on the way to the client area, and is open again on the way back", async ({ page, isMobile }) => {
+  // The local Apache has no PHP: any page will do.
+  await page.route("**/galerie", (route) => route.fulfill({ contentType: "text/html", body: "<h1>Espace client</h1>" }));
+  await page.goto("/services");
+  await lensGone(page);
+  if (isMobile) await page.locator(".menu").click();
+  await page.locator('#nav a[href="/galerie"]').click();
+  await expect(lens(page)).toHaveAttribute("data-phase", "closing");
+  await expect(page.locator("h1")).toHaveText("Espace client");
+  await page.goBack();
+  await lensGone(page);
+  await expect(page.locator("h1")).toBeInViewport();
 });
 
 test("credit links to the author's site", async ({ page }) => {
